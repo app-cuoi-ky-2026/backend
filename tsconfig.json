@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    "module": "commonjs",
+    "declaration": true,
+    "removeComments": true,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "target": "ES2024",
+    "sourceMap": true,
+    "outDir": "./dist",
+    "baseUrl": "./",
+    "incremental": true,
+    "skipLibCheck": true,
+    "strictNullChecks": false,
+    "noImplicitAny": false,
+    "strictBindCallApply": false,
+    "forceConsistentCasingInFileNames": false,
+    "noFallthroughCasesInSwitch": false,
+    "paths": {
+      "@/*": ["src/*"],
+      "@Modules/*": ["src/modules/*"],
+      "@Common/*": ["src/common/*"],
+      "@Config/*": ["src/config/*"],
+      "@Database/*": ["src/database/*"],
+      "@Guards/*": ["src/common/guards/*"],
+      "@Decorators/*": ["src/common/decorators/*"],
+      "@Interceptors/*": ["src/common/interceptors/*"],
+      "@Filters/*": ["src/common/filters/*"],
+      "@Exceptions/*": ["src/common/exceptions/*"],
+      "@Interfaces/*": ["src/common/interfaces/*"],
+      "@Base/*": ["src/common/base/*"],
+      "@Constants/*": ["src/common/constants/*"]
+    }
+  }
+}
