@@ -30,13 +30,11 @@ export class HttpExceptionFilter implements ExceptionFilter {
       } else if (typeof exceptionResponse === 'object') {
         error = exceptionResponse;
       }
-    } else if (exception instanceof Error) {
-      error = exception.message;
     }
 
     // Log error for debugging
     this.logger.error(
-      `HTTP Status: ${status} Error: ${JSON.stringify(error)}`,
+      `HTTP Status: ${status} Error: ${exception instanceof Error ? exception.message : JSON.stringify(error)}`,
       exception instanceof Error ? exception.stack : 'No stack trace',
     );
 

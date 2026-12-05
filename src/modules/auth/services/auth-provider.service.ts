@@ -70,7 +70,6 @@ export class AuthProviderService {
       code,
       redirect_uri: "postmessage",
     });
-    console.log("ticket", ticket);
     return ticket.tokens.id_token;
   }
   async verifyGoogleToken(idToken: string) {
@@ -88,6 +87,10 @@ export class AuthProviderService {
       const payload = ticket.getPayload();
       if (!payload) {
         throw new Error('No payload found in Google token');
+      }
+
+      if (payload.email_verified !== true) {
+        throw new Error('Google email is not verified');
       }
 
       return {

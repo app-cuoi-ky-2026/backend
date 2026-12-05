@@ -15,6 +15,8 @@ import { RegisterDto } from '../dto/register.dto';
 import { UserRoles, UserRoleType, UserStatus } from '@/modules/user/common/constant';
 import { EmailCredentials, GoogleCredentials } from '../common/interface';
 
+const PASSWORD_RESET_PURPOSE = 'password_reset';
+
 @Injectable()
 export class AuthService implements OnModuleInit {
   constructor(
@@ -125,16 +127,9 @@ export class AuthService implements OnModuleInit {
       user = await this.userRepository.findByEmail(googleData.email);
 
       if (user) {
-        if (!user.userRoles && credentials.userRoles) {
-          user.userRoles = credentials.userRoles;
-          await this.userRepository.updateOne({ userRoles: credentials.userRoles }, {
-            where: { _id: user._id }
-          });
-        }
-        authProvider = await this.authProviderService.createProvider(
-          user._id,
-          AuthProvider.GOOGLE,
-          googleData.googleSub,
+        // Never auto-link a Google identity to an existing account by email alone.
+        throw ApiError.Conflict(
+          'Email đã được đăng ký bằng hình thức khác. Hãy đăng nhập bằng phương thức cũ.',
         );
       } else {
         user = await this.userRepository.create({
@@ -351,7 +346,10 @@ export class AuthService implements OnModuleInit {
     if (!authProvider) {
       throw ApiError.BadRequest('Tài khoản này được đăng ký bằng hình thức khác (ví dụ: Google), không thể đặt lại mật khẩu');
     }
-    const token = await this.generateToken({ id: user._id }, expiresIn);
+    const token = await this.generateToken(
+      { id: user._id, purpose: PASSWORD_RESET_PURPOSE },
+      expiresIn,
+    );
     this.sendMailService.sendPasswordReset(user, token).catch((err) => {
       console.error(`Failed to send password reset email to ${email}:`, err);
     });
@@ -360,11 +358,15 @@ export class AuthService implements OnModuleInit {
   // Reset password - kept from original
   async resetPassword(token: string, newPassword: string) {
     const decodedToken = await this.validateToken(token);
+    if (decodedToken.purpose !== PASSWORD_RESET_PURPOSE) {
+      throw ApiError.Unauthorized('Invalid token');
+    }
     const user = await this.userRepository.getById(decodedToken.id);
     if (!user) {
       throw ApiError.NotFound('Người dùng không tồn tại');
     }
     await this.authProviderService.updateCredentials(user._id, AuthProvider.EMAIL, newPassword);
+    await this.authSessionService.deleteAllSessions(user._id);
     return { message: 'Cập nhật mật khẩu thành công' };
   }
 
