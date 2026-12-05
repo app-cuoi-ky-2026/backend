@@ -11,11 +11,15 @@ import { AuthProvider } from '../common/constants';
 import { v4 as uuidv4 } from 'uuid';
 import * as bcrypt from 'bcrypt';
 import { Op } from 'sequelize';
+import { RedisService } from '@/modules/redis/redis.service';
 import { RegisterDto } from '../dto/register.dto';
 import { UserRoles, UserRoleType, UserStatus } from '@/modules/user/common/constant';
 import { EmailCredentials, GoogleCredentials } from '../common/interface';
 
 const PASSWORD_RESET_PURPOSE = 'password_reset';
+const PASSWORD_RESET_KEY = (jti: string) => `auth:pwd-reset:${jti}`;
+const getResetMinutes = () =>
+  Number(process.env.PASSWORD_RESET_TOKEN_EXPIRES_IN_MINUTES) || 15;
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -26,6 +30,7 @@ export class AuthService implements OnModuleInit {
     private sendMailService: SendMailService,
     private jwtService: JwtService,
     private configService: ConfigService,
+    private redisService: RedisService,
   ) {}
 
   // init Admin
@@ -333,8 +338,8 @@ export class AuthService implements OnModuleInit {
 
   // Forgot password - kept from original
   async forgotPassword(email: string) {
-    const tokenExpies = process.env.PASSWORD_RESET_TOKEN_EXPIRES_IN_MINUTES;
-    const expiresIn = tokenExpies + 'm';
+    const minutes = getResetMinutes();
+    const expiresIn = `${minutes}m`;
     const user = await this.userRepository.findByEmail(email);
     if (!user) {
       throw ApiError.NotFound('Email không tồn tại');
@@ -346,8 +351,10 @@ export class AuthService implements OnModuleInit {
     if (!authProvider) {
       throw ApiError.BadRequest('Tài khoản này được đăng ký bằng hình thức khác (ví dụ: Google), không thể đặt lại mật khẩu');
     }
+    const jti = uuidv4();
+    await this.redisService.set(PASSWORD_RESET_KEY(jti), String(user._id), minutes * 60);
     const token = await this.generateToken(
-      { id: user._id, purpose: PASSWORD_RESET_PURPOSE },
+      { id: user._id, purpose: PASSWORD_RESET_PURPOSE, jti },
       expiresIn,
     );
     this.sendMailService.sendPasswordReset(user, token).catch((err) => {
@@ -360,6 +367,13 @@ export class AuthService implements OnModuleInit {
     const decodedToken = await this.validateToken(token);
     if (decodedToken.purpose !== PASSWORD_RESET_PURPOSE) {
       throw ApiError.Unauthorized('Invalid token');
+    }
+    // One-time use: the nonce is deleted atomically on first use.
+    const ownerId = decodedToken.jti
+      ? await this.redisService.consume(PASSWORD_RESET_KEY(decodedToken.jti))
+      : null;
+    if (!ownerId || ownerId !== String(decodedToken.id)) {
+      throw ApiError.Unauthorized('Invalid or already used token');
     }
     const user = await this.userRepository.getById(decodedToken.id);
     if (!user) {

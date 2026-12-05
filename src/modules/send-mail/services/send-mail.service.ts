@@ -209,9 +209,8 @@ export class SendMailService {
   async sendPasswordReset(user: User, token: string): Promise<void> {
     const subject = `Yêu cầu đặt lại mật khẩu cho tài khoản ${this.platformName} của bạn`;
 
-    const expiresInMinutes = this.configService.get<string>(
-      'PASSWORD_RESET_TOKEN_EXPIRES_IN_MINUTES',
-    );
+    const expiresInMinutes =
+      Number(this.configService.get<string>('PASSWORD_RESET_TOKEN_EXPIRES_IN_MINUTES')) || 15;
 
     const resetUrl = `${this.platformUrl}/auth/reset-password?token=${token}`;
 

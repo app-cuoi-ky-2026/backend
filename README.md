@@ -1,10 +1,11 @@
 # Backend (NestJS base)
 
-NestJS 11 + Sequelize + PostgreSQL. Base gồm: auth (email/Google, refresh token), user, file, send-mail, mail-config, recaptcha, notification.
+NestJS 11 + Sequelize + PostgreSQL. Base gồm: auth (email/Google, refresh token), user, file, send-mail, mail-config, recaptcha, notification, redis.
 
 ## Chạy
 ```bash
 cp simple.env .env
+docker compose up -d postgres redis   # hoặc tự chạy Postgres + Redis
 npm install
 npm run start:dev      # http://localhost:3000/api, docs: /api/docs, health: /api/health
 ```

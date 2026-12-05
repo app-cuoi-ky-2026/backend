@@ -10,10 +10,14 @@ services:
       # Ensures that inside Docker, the app connects to the database container rather than localhost
       DB_HOST: postgres
       DB_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
     ports:
       - "${PORT:-3000}:3000"
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     networks:
       - app-network
@@ -68,29 +72,39 @@ services:
       retries: 5
       start_period: 10s
 
-  # redis:
-  #   image: redis:7-alpine
-  #   container_name: nestjs-redis
-  #   ports:
-  #     - "127.0.0.1:${REDIS_PORT:-6379}:6379"
-  #   networks:
-  #     - app-network
-  #   restart: unless-stopped
-  #   deploy:
-  #     resources:
-  #       limits:
-  #         cpus: '0.5'
-  #         memory: 256M
-  #   logging:
-  #     driver: "json-file"
-  #     options:
-  #       max-size: "10m"
-  #       max-file: "3"
-  #   healthcheck:
-  #     test: ["CMD", "redis-cli", "ping"]
-  #     interval: 10s
-  #     timeout: 5s
-  #     retries: 5
+  redis:
+    image: redis:7-alpine
+    container_name: app-redis
+    command:
+      - sh
+      - -c
+      - exec redis-server --appendonly yes ${REDIS_PASSWORD:+--requirepass "$$REDIS_PASSWORD"}
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-}
+    ports:
+      # Bind to 127.0.0.1 to avoid exposing Redis to the open internet
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - ./docker/redis_data:/data
+    networks:
+      - app-network
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 networks:
   app-network:

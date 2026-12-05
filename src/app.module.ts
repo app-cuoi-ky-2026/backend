@@ -12,6 +12,10 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
 import { AuthGuard } from './common/guards/auth.guard';
 import { NotificationModule } from './modules/notification/notification.module';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
+import Redis from 'ioredis';
+import { RedisModule } from './modules/redis/redis.module';
+import { REDIS_CLIENT } from './modules/redis/redis.constant';
 import { FileModule } from './modules/file/file.module';
 import { SendMailModule } from './modules/send-mail/send-mail.module';
 import { RecaptchaModule } from './modules/recaptcha/recaptcha.module';
@@ -26,13 +30,13 @@ import { RepositoryModule } from './modules/repository/repository.module';
       load: [appConfig],
       envFilePath: '.env',
     }),
-    ThrottlerModule.forRoot({
-      throttlers: [
-        {
-          ttl: 10000,
-          limit: 10,
-        },
-      ],
+    RedisModule,
+    ThrottlerModule.forRootAsync({
+      inject: [REDIS_CLIENT],
+      useFactory: (redis: Redis) => ({
+        throttlers: [{ ttl: 10000, limit: 10 }],
+        storage: new ThrottlerStorageRedisService(redis),
+      }),
     }),
     ScheduleModule.forRoot(),
     DatabaseModule,
