@@ -1,43 +1,99 @@
-# Backend – Ứng dụng tặng và trao đổi đồ cũ
+# Trao đổi đồ cũ – Backend
 
-NestJS 11 + Sequelize + PostgreSQL 15 + Redis 7 (chạy bằng Docker). Quy ước chi tiết: tài liệu chuẩn chung v3 của nhóm.
+Máy chủ cho ứng dụng di động **tặng và trao đổi đồ cũ** với người ở gần.
+Bài tập lớn cuối kỳ môn Lập trình di động – nhóm 4 thành viên. App: [app-cuoi-ky-2026/app](https://github.com/app-cuoi-ky-2026/app).
 
-## Chạy lần đầu
+**Công nghệ:** NestJS 11 · Sequelize · PostgreSQL 15 · Redis 7 · JWT · Swagger
+
+## Đọc file nào?
+
+Kho chỉ có 3 tài liệu, đọc theo thứ tự:
+
+| File | Dành cho | Nội dung |
+|---|---|---|
+| **README.md** (file này) | Mọi người, đọc đầu tiên | Giới thiệu, chạy nhanh, ai làm module nào, **bản đồ thư mục: file nào làm gì**, API bài đăng |
+| [docs/huong-dan-chay.md](docs/huong-dan-chay.md) | Khi cài đặt lần đầu hoặc gặp lỗi | Từng bước chạy backend + app trên điện thoại thật (Windows/WSL, Docker hoặc cài thẳng), sửa lỗi thường gặp |
+| [docs/chuan-chung.md](docs/chuan-chung.md) | Khi viết code | Quy ước chung của nhóm: dữ liệu, API, mã lỗi, dịch vụ dùng chung, Git. **Bản chính**, thay cho file docx |
+| [AGENTS.md](AGENTS.md) | Công cụ AI (Copilot, Claude Code, Cursor...) và người code | Quy tắc code ngắn gọn của kho. AI tự đọc file này |
+
+`.github/pull_request_template.md` là mẫu GitHub tự điền khi mở Pull Request, không cần đọc.
+`docs/chuan-chung.md` và `docs/huong-dan-chay.md` có bản giống hệt ở kho app: sửa bên nào thì chép sang bên kia.
+
+## Chạy nhanh
 
 ```bash
-cp simple.env .env                      # sửa JWT_SECRET nếu muốn
-docker compose up -d postgres redis     # chạy CSDL traodoido và Redis
+cp simple.env .env
+docker compose up -d postgres redis     # hoặc PostgreSQL/Redis cài sẵn, xem docs/huong-dan-chay.md
 npm install
 npm run seed                            # 3 tài khoản thử + 6 bài đăng mẫu
 npm run start:dev                       # http://localhost:3000/api
+npx tsc --noEmit                        # kiểm tra kiểu trước khi commit
 ```
 
 - Swagger: http://localhost:3000/api/docs (đăng nhập rồi bấm Authorize, dán `access_token`)
 - Kiểm tra máy chủ: http://localhost:3000/api/health
 - Tài khoản mẫu (mật khẩu `12345678`): `minh@test.com`, `lan@test.com`, `dung@test.com`
-- Máy chủ nghe trên `0.0.0.0:3000`, điện thoại cùng Wi-Fi gọi qua `http://<IP máy>:3000/api`.
+- Máy chủ nghe trên `0.0.0.0:3000`; điện thoại cùng Wi-Fi gọi qua `http://<IP máy>:3000/api`.
 
-## Ảnh
+## Module và người phụ trách
 
-Ảnh lưu ngay trên đĩa máy chủ, thư mục `uploads/` (không đưa lên Git), không cần khóa API hay Internet.
-`POST /api/file/image/upload` (multipart, trường `file`, tối đa 5 MB) trả về đường dẫn tương đối như
-`/uploads/abc.jpg`; app ghép với địa chỉ máy chủ (`http://<IP>:3000/uploads/abc.jpg`) khi hiển thị,
-nên đổi mạng Wi-Fi không làm hỏng ảnh cũ.
-
-## Cấu trúc module
-
-| Thư mục | Chủ | Ghi chú |
+| Module | Thư mục | Phụ trách |
 |---|---|---|
-| `auth/ user/ file/ notification/ redis/ repository/` | có sẵn | đăng ký: fullname, email, phone, password |
-| `item/` | TV1 | bài đăng, ảnh, enum ItemType/ItemCondition/ItemStatus, mã lỗi |
-| `item-lock/` | TV3 | `ItemLockService` (TV1 viết sẵn bản chạy được) |
-| `notification/` | TV2 | `NotificationService.send(t, ...)` (TV1 viết sẵn), enum `NotificationType`, `RefType` |
-| `transaction/` | TV4 | `TransactionService.createInTransaction` **bản khung, chưa lưu CSDL** |
-| `gift-request/` | TV2 | chưa có |
-| `offer/` | TV3 | chưa có |
+| Tài khoản, Bài đăng, phần dùng chung | `src/modules/item`, dọn `auth/`, `user/`, `file/` | Thành viên 1 – Lê Minh Long |
+| Tặng đồ, Thông báo | `src/modules/gift-request` *(chưa có)*, `src/modules/notification` | Thành viên 2 – Lê Đức Mạnh |
+| Trao đổi, Khóa vật phẩm | `src/modules/offer` *(chưa có)*, `src/modules/item-lock` | Thành viên 3 – Phạm Minh Đức |
+| Giao dịch, bộ khung | `src/modules/transaction` | Thành viên 4 – Nguyễn Tùng Dương |
 
-Thêm module mới: tạo `src/modules/<ten>/{controllers,services,repositories,entities,models,dto}`,
-đăng ký model ở `repository/common/sequelize-model.ts`, thêm tên bảng vào `EntityTable`, import module vào `app.module.ts`.
+Mỗi người chỉ sửa trong thư mục module của mình. Cần đổi phần dùng chung thì báo Thành viên 1.
+
+## Bản đồ thư mục
+
+### Gốc kho
+
+| File | Chức năng |
+|---|---|
+| `simple.env` | Mẫu `.env` (chép thành `.env`, không đẩy `.env` lên Git) |
+| `docker-compose.yml` | Chạy PostgreSQL và Redis (và cả máy chủ nếu muốn) bằng Docker |
+| `Dockerfile` | Đóng gói máy chủ thành image |
+| `nest-cli.json`, `tsconfig*.json` | Cấu hình build NestJS / TypeScript |
+| `uploads/` | Ảnh người dùng tải lên (tự tạo khi chạy, không đẩy lên Git) |
+
+### `src/` – khung chung
+
+| Đường dẫn | Chức năng |
+|---|---|
+| `main.ts` | Khởi động máy chủ: tiền tố `/api`, kiểm tra dữ liệu vào, CORS, phục vụ ảnh `/uploads`, Swagger |
+| `app.module.ts` | Ghép tất cả module; bật đăng nhập bắt buộc (AuthGuard) và giới hạn tần suất gọi API toàn cục |
+| `app.controller.ts` | `GET /api/health` kiểm tra máy chủ sống |
+| `config/` | Đọc `.env`: cổng, JWT, Redis, kết nối CSDL, Swagger |
+| `database/database.module.ts` | Kết nối PostgreSQL qua Sequelize |
+| `database/seed.ts` | `npm run seed`: tạo dữ liệu mẫu |
+| `common/base/` | `BaseRepository`, `BaseService`: hàm đọc ghi dùng chung (getPage, getOne, create...) |
+| `common/constants/entity.constant.ts` | `EntityTable`: tên tất cả bảng |
+| `common/constants/base.constant.ts` | `@StrObjectId()`: khóa chính `_id` dạng chuỗi 32 ký tự |
+| `common/decorators/` | `@Public()` bỏ đăng nhập, `@ReqUser()` lấy người gọi, `@RequestQuery()` đọc page/limit, `@ApiGet()` cho Swagger |
+| `common/exceptions/api-error.ts` | `ApiError.Conflict(message, code)`... để ném lỗi có mã |
+| `common/filters/http-exception.filter.ts` | Định dạng mọi lỗi thành `{ success: false, error }` |
+| `common/interceptors/response.interceptor.ts` | Bọc mọi phản hồi thành `{ success: true, data }` |
+| `common/guards/` | Kiểm tra token (AuthGuard) và vai trò (RolesGuard) |
+| `common/dto/pageable.dto.ts` | Dạng trả về của danh sách phân trang |
+
+### `src/modules/` – từng module
+
+| Thư mục | Chức năng | Chủ |
+|---|---|---|
+| `auth/` | Đăng ký, đăng nhập email, làm mới token, đăng xuất, đổi mật khẩu | có sẵn (TV1 chỉnh) |
+| `user/` | Bảng `user`, `GET/PUT /user/me` | có sẵn (TV1 chỉnh) |
+| `file/` | `POST /file/image/upload`: lưu ảnh vào `uploads/` | có sẵn (TV1 chỉnh) |
+| `item/` | Bài đăng: model `item`, `item_photo`, enum, mã lỗi `ErrorCode`, API `/item` | TV1 |
+| `item-lock/` | `ItemLockService`: khóa dòng món đồ, đổi trạng thái AVAILABLE/LOCKED/COMPLETED | TV3 |
+| `notification/` | Bảng `notification`, danh sách thông báo, `NotificationService.send()` | TV2 |
+| `transaction/` | `TransactionService.createInTransaction()` – **bản khung, chưa lưu CSDL** | TV4 |
+| `gift-request/`, `offer/` | *Chưa có* – TV2, TV3 tạo theo mẫu `item/` | TV2, TV3 |
+| `redis/`, `repository/` | Kết nối Redis; đăng ký model Sequelize (`repository/common/sequelize-model.ts`) | có sẵn |
+| `mail-config/`, `send-mail/`, `recaptcha/` | Gửi mail, reCAPTCHA của bộ khung – app không dùng | có sẵn |
+
+Trong mỗi module: `controllers/` (khai báo API) · `services/` (nghiệp vụ) · `repositories/` (truy vấn CSDL) · `models/` (bảng Sequelize) · `entities/` (kiểu + kiểm tra dữ liệu) · `dto/` (dữ liệu vào của API) · `<tên>.module.ts` (ghép lại).
 
 ## API bài đăng (TV1)
 
@@ -49,15 +105,16 @@ Thêm module mới: tạo `src/modules/<ten>/{controllers,services,repositories,
 | `GET /item/:id` | Chi tiết kèm `photos`, `owner { _id, fullname, avatar }` |
 | `PATCH /item/:id`, `DELETE /item/:id` | Chỉ chủ bài, chỉ khi AVAILABLE và không có yêu cầu/đề xuất PENDING (409 `INVALID_STATE`) |
 
-Lưu ý cho TV2, TV3: `ItemRepository.countPending` đọc thẳng bảng `gift_request` (`"itemId"`, `status`) và
-`offer` (`"itemXId"`, `"itemYId"`, `status`) nếu bảng đã tồn tại, nên giữ đúng tên cột như tài liệu mục 5.1.
-Bài đăng xóa mềm (`deletedAt`), SQL thô trên bảng `item` phải thêm `"deletedAt" IS NULL`.
+Ảnh: `POST /api/file/image/upload` (multipart, trường `file`, tối đa 5 MB) trả về đường dẫn tương đối `/uploads/abc.jpg`; app ghép với địa chỉ máy chủ khi hiển thị.
 
-## Thay đổi so với bộ khung ban đầu (TV1 dọn)
+Lưu ý cho TV2, TV3: `ItemRepository.countPending` đọc bảng `gift_request` (`"itemId"`, `status`) và `offer` (`"itemXId"`, `"itemYId"`, `status`) nếu bảng đã tồn tại, nên giữ đúng tên cột như `docs/chuan-chung.md` mục 5.1.
+Bài đăng xóa mềm (`deletedAt`): SQL thô trên bảng `item` phải thêm `"deletedAt" IS NULL`.
+
+## Đã thay đổi so với bộ khung ban đầu
 
 - Bỏ cột CCCD, ngân hàng, tổ chức, địa chỉ hành chính, `userRoles` của user; bỏ API `select-role`; đăng ký không cần `soCccd`.
 - Đăng ký báo 409 `EMAIL_EXISTS` / `PHONE_EXISTS` khi trùng.
 - Bỏ mẫu mail tutor/bid, `ExampleController`, upload ảnh riêng tư (gofile) và freeimage.host.
-- `ValidationPipe` tắt `skipMissingProperties` (trường thiếu sẽ báo 400; trường không bắt buộc đánh `@IsOptional()`).
+- `ValidationPipe` tắt `skipMissingProperties` (trường thiếu báo 400; trường không bắt buộc đánh `@IsOptional()`).
 - `DB_SYNC=false` giờ tắt được thật; `THROTTLE_LIMIT` chỉnh giới hạn gọi API.
-- `tsconfig`: `useDefineForClassFields: false` để thuộc tính model Sequelize không bị che (trước đây `model.status` có thể ra `undefined`).
+- `tsconfig`: `useDefineForClassFields: false` để thuộc tính model Sequelize không bị che.
