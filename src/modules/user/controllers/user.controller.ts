@@ -55,7 +55,6 @@ export class UsersController {
       { name: 'fullname', type: 'string', description: 'Họ tên' },
       { name: 'role', type: 'string', description: 'Vai trò' },
       { name: 'userStatus', type: 'string', description: 'Trạng thái' },
-      { name: 'userRoles', type: 'string', description: 'Loại người dùng' },
       { name: 'isVerified', type: 'boolean', description: 'Trạng thái xác minh' },
     ],
   })

@@ -1,20 +1,18 @@
+// Vai trò hệ thống của người dùng
 export enum UserRoles {
-    ADMIN = 'ADMIN',
-    USER = 'USER',
+  ADMIN = 'ADMIN',
+  USER = 'USER',
 }
 
-export enum UserRoleType {
-    TO_CHUC = 'TO_CHUC',
-    CA_NHAN = 'CA_NHAN'
-}
+// Trạng thái tài khoản
 export enum UserStatus {
-    ACTIVE = 'ACTIVE',
-    BLOCKED = 'BLOCKED',
+  ACTIVE = 'ACTIVE',
+  BLOCKED = 'BLOCKED',
 }
 
 export enum Gender {
-    NONE = '',
-    MALE = 'MALE',
-    FEMALE = 'FEMALE',
-    OTHER = 'OTHER'
+  NONE = '',
+  MALE = 'MALE',
+  FEMALE = 'FEMALE',
+  OTHER = 'OTHER',
 }

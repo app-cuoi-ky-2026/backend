@@ -58,3 +58,8 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 # Local Docker data directories
 /docker
 
+
+# Dữ liệu PostgreSQL/Redis khi chạy docker compose
+/docker
+# Ảnh người dùng tải lên
+/uploads

@@ -1,11 +1,14 @@
-import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
-import { UserRoleType } from '@/modules/user/common/constant';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
 
+// provider=email dùng email + password; provider=google dùng idToken hoặc code
 export class LoginDto {
+  @ApiPropertyOptional({ example: 'a@example.com' })
   @IsOptional()
   @IsEmail()
   email?: string;
 
+  @ApiPropertyOptional({ example: '12345678' })
   @IsOptional()
   @IsString()
   @MinLength(8)
@@ -18,9 +21,4 @@ export class LoginDto {
   @IsOptional()
   @IsString()
   code?: string;
-
-  @IsOptional()
-  @IsEnum(UserRoleType)
-  userRoles?: UserRoleType;
 }
-

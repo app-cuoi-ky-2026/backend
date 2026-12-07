@@ -19,7 +19,8 @@ export const databaseConfig = (
   database: configService.get<string>('DB_NAME'),
   models: SequelizeModel,
   autoLoadModels: true,
-  synchronize: configService.get<boolean>('DB_SYNC', false),
+  // Chỉ bật khi DB_SYNC=true (trước đây ghi false vẫn bị hiểu là bật)
+  synchronize: String(configService.get('DB_SYNC')).toLowerCase() === 'true',
   pool: {
     max: configService.get<number>('DB_POOL_MAX', 30),
     min: configService.get<number>('DB_POOL_MIN', 5),

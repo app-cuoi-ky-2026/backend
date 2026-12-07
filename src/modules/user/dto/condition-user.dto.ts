@@ -9,7 +9,6 @@ export class ConditionUserDto extends PartialType(
     'phone',
     'fullname',
     'role',
-    'userRoles',
     'userStatus',
     'isVerified',
   ]),

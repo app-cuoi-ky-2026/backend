@@ -19,9 +19,11 @@ import { REDIS_CLIENT } from './modules/redis/redis.constant';
 import { FileModule } from './modules/file/file.module';
 import { SendMailModule } from './modules/send-mail/send-mail.module';
 import { RecaptchaModule } from './modules/recaptcha/recaptcha.module';
-import { ExampleController } from './common/decorators/swagger/example.controller';
 import { ScheduleModule } from '@nestjs/schedule';
 import { RepositoryModule } from './modules/repository/repository.module';
+import { ItemModule } from './modules/item/item.module';
+import { ItemLockModule } from './modules/item-lock/item-lock.module';
+import { TransactionModule } from './modules/transaction/transaction.module';
 
 @Module({
   imports: [
@@ -34,7 +36,8 @@ import { RepositoryModule } from './modules/repository/repository.module';
     ThrottlerModule.forRootAsync({
       inject: [REDIS_CLIENT],
       useFactory: (redis: Redis) => ({
-        throttlers: [{ ttl: 10000, limit: 10 }],
+        // Giới hạn số lần gọi API mỗi 10 giây cho mỗi IP; nới bằng THROTTLE_LIMIT trong .env khi chạy thử
+        throttlers: [{ ttl: 10000, limit: Number(process.env.THROTTLE_LIMIT) || 10 }],
         storage: new ThrottlerStorageRedisService(redis),
       }),
     }),
@@ -47,8 +50,11 @@ import { RepositoryModule } from './modules/repository/repository.module';
     SendMailModule,
     AuthModule,
     RecaptchaModule,
+    ItemModule,
+    ItemLockModule,
+    TransactionModule,
   ],
-  controllers: [AppController, ExampleController],
+  controllers: [AppController],
   providers: [
     AppService,
     {

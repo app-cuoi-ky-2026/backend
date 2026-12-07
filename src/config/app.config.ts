@@ -10,7 +10,7 @@ const requireInProd = (key: string, fallback: string): string => {
 export const appConfig = () => ({
   port: Number(process.env.PORT) || 3000,
   nodeEnv: process.env.NODE_ENV || 'development',
-  appName: process.env.APP_NAME || 'NestJS Base Project',
+  appName: process.env.APP_NAME || 'Trao doi do',
   jwt: {
     secret: requireInProd('JWT_SECRET', 'dev-only-secret'),
     expiresIn: process.env.JWT_EXPIRES_IN || '1h',
@@ -21,9 +21,5 @@ export const appConfig = () => ({
     port: Number(process.env.REDIS_PORT) || 6379,
     password: process.env.REDIS_PASSWORD || '',
     db: Number(process.env.REDIS_DB) || 0,
-  },
-  file: {
-    apiKey: process.env.FILE_API_KEY || 'default-file-api-key',
-    apiPrivateKey: process.env.FILE_API_PRIVATE_KEY || 'default-file-api-private-key',
   },
 });
