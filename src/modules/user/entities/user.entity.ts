@@ -1,9 +1,10 @@
-import { Gender, UserRoles, UserRoleType, UserStatus } from '../common/constant';
-import { IsBoolean, IsDate, IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { Gender, UserRoles, UserStatus } from '../common/constant';
+import { IsBoolean, IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, Matches, MinLength } from 'class-validator';
 import { BaseEntity } from '@Common/interfaces/base-entity.interface';
 import { StrObjectId } from '@Common/constants/base.constant';
 import { AuthProvider } from '@/modules/auth/common/constants';
 
+// Thông tin người dùng (dùng cho validate và Swagger)
 export class User implements BaseEntity {
   @StrObjectId()
   _id: string;
@@ -16,8 +17,7 @@ export class User implements BaseEntity {
   email: string;
 
   @IsString()
-  @MinLength(10)
-  @MaxLength(11)
+  @Matches(/^0\d{9,10}$/, { message: 'phone phải có 10-11 chữ số và bắt đầu bằng 0' })
   phone: string;
 
   @IsString()
@@ -28,9 +28,6 @@ export class User implements BaseEntity {
   @IsOptional()
   avatar?: string;
 
-  @IsEnum(UserRoleType)
-  userRoles: UserRoleType;
-
   @IsNotEmpty()
   @IsEnum(UserRoles)
   role: UserRoles;
@@ -39,58 +36,13 @@ export class User implements BaseEntity {
   @IsEnum(Gender)
   gender?: Gender;
 
+  @IsOptional()
   @IsEnum(UserStatus)
   userStatus?: UserStatus;
 
   @IsOptional()
   @IsBoolean()
   isVerified?: boolean;
-
-  @IsOptional()
-  verifyScore?: number;
-
-  @IsString()
-  @IsOptional()
-  tenTinhTp?: string;
-
-  @IsString()
-  @IsOptional()
-  maTinhTp?: string;
-
-  @IsString()
-  @IsOptional()
-  tenXaPhuong?: string;
-
-  @IsString()
-  @IsOptional()
-  maXaPhuong?: string;
-
-  @IsString()
-  @IsOptional()
-  diaChi?: string;
-
-  @IsString()
-  @IsOptional()
-  soCccd?: string;
-  @IsString()
-  @IsOptional()
-  ngayCapCccd?: string;
-  @IsString()
-  @IsOptional()
-  noiCapCccd?: string;
-
-  // thong Tin ngan hang
-  @IsString()
-  @IsOptional()
-  tenNganHang?: string;
-
-  @IsString()
-  @IsOptional()
-  soTaiKhoan?: string;
-
-  @IsString()
-  @IsOptional()
-  tenTaiKhoan?: string;
 
   authProvider?: AuthProvider;
 }

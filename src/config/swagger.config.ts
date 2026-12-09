@@ -7,8 +7,8 @@ export function setupSwagger(app: INestApplication): void {
   
   // Cấu hình Swagger đơn giản
   const config = new DocumentBuilder()
-    .setTitle('API Documentation')
-    .setDescription('API Documentation')
+    .setTitle('Trao đổi đồ cũ API')
+    .setDescription('API ứng dụng tặng và trao đổi đồ cũ. Đăng nhập bằng POST /api/auth/login?provider=email rồi bấm Authorize, dán access_token.')
     .setVersion('1.0')
     .addBearerAuth()
     .build();

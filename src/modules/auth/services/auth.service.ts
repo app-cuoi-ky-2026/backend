@@ -10,10 +10,9 @@ import { ApiError } from '@/common/exceptions/api-error';
 import { AuthProvider } from '../common/constants';
 import { v4 as uuidv4 } from 'uuid';
 import * as bcrypt from 'bcrypt';
-import { Op } from 'sequelize';
 import { RedisService } from '@/modules/redis/redis.service';
 import { RegisterDto } from '../dto/register.dto';
-import { UserRoles, UserRoleType, UserStatus } from '@/modules/user/common/constant';
+import { UserRoles, UserStatus } from '@/modules/user/common/constant';
 import { EmailCredentials, GoogleCredentials } from '../common/interface';
 
 const PASSWORD_RESET_PURPOSE = 'password_reset';
@@ -87,7 +86,7 @@ export class AuthService implements OnModuleInit {
   private async handleEmailLogin(email: string, password: string, request: Request) {
     const user = await this.authProviderService.verifyEmailPassword(email, password);
 
-    if (user.userStatus === 'blocked') {
+    if (user.userStatus === UserStatus.BLOCKED) {
       throw ApiError.Forbidden('Tài khoản đã bị khóa');
     }
 
@@ -105,7 +104,6 @@ export class AuthService implements OnModuleInit {
         fullname: user.fullname,
         avatar: user.avatar,
         role: user.role,
-        userRoles: user.userRoles,
       },
     };
   }
@@ -143,7 +141,6 @@ export class AuthService implements OnModuleInit {
           avatar: googleData.avatar,
           authProvider: AuthProvider.GOOGLE,
           role: UserRoles.USER,
-          userRoles: credentials.userRoles || null,
         });
         authProvider = await this.authProviderService.createProvider(
           user._id,
@@ -163,19 +160,8 @@ export class AuthService implements OnModuleInit {
             avatar: googleData.avatar,
             authProvider: AuthProvider.GOOGLE,
             role: UserRoles.USER,
-            userRoles: credentials.userRoles || null,
-          });
-        } else if (!user.userRoles && credentials.userRoles) {
-          user.userRoles = credentials.userRoles;
-          await this.userRepository.updateOne({ userRoles: credentials.userRoles }, {
-            where: { _id: user._id }
-          });
+            });
         }
-      } else if (!user.userRoles && credentials.userRoles) {
-        user.userRoles = credentials.userRoles;
-        await this.userRepository.updateOne({ userRoles: credentials.userRoles }, {
-          where: { _id: user._id }
-        });
       }
     }
 
@@ -193,35 +179,26 @@ export class AuthService implements OnModuleInit {
         fullname: user.fullname,
         avatar: user.avatar,
         role: user.role,
-        userRoles: user.userRoles,
       },
     };
   }
 
   // Register new user
   async register(registerDto: RegisterDto) {
-    const existingUser = await this.userRepository.getOne({
-      where: {
-        [Op.or]: [
-          { email: registerDto.email },
-          { phone: registerDto.phone },
-          { soCccd: registerDto.soCccd },
-        ],
-      },
-    });
-
-    if (existingUser) {
-      throw ApiError.Conflict('Tài khoản đã tồn tại');
+    // Kiểm tra trùng email / số điện thoại, trả mã lỗi riêng để app hiện đúng câu
+    if (await this.userRepository.findByEmail(registerDto.email)) {
+      throw ApiError.Conflict('Email đã được sử dụng', 'EMAIL_EXISTS');
+    }
+    if (await this.userRepository.getOne({ where: { phone: registerDto.phone } })) {
+      throw ApiError.Conflict('Số điện thoại đã được sử dụng', 'PHONE_EXISTS');
     }
 
     const user = await this.userRepository.create({
       email: registerDto.email,
       fullname: registerDto.fullname,
       phone: registerDto.phone,
-      soCccd: registerDto.soCccd,
       authProvider: AuthProvider.EMAIL,
       role: UserRoles.USER,
-      userRoles: registerDto.userRoles,
     });
 
     const hashedPassword = await bcrypt.hash(registerDto.password, 10);
@@ -293,35 +270,6 @@ export class AuthService implements OnModuleInit {
     return { message: 'Password changed successfully' };
   }
 
-  // Select user role (one-time choice)
-  async selectRole(userId: string, userRoles: UserRoleType) {
-    const user = await this.userRepository.getById(userId);
-    if (!user) {
-      throw ApiError.NotFound('Người dùng không tồn tại');
-    }
-    if (user.userRoles) {
-      throw ApiError.BadRequest('Tài khoản đã được thiết lập vai trò');
-    }
-
-    user.userRoles = userRoles;
-    await this.userRepository.updateOne({ userRoles }, {
-      where: { _id: userId },
-    });
-    const accessToken = this.generateAccessToken(user);
-
-    return {
-      access_token: accessToken,
-      user: {
-        id: user._id,
-        email: user.email,
-        fullname: user.fullname,
-        avatar: user.avatar,
-        role: user.role,
-        userRoles: user.userRoles,
-      },
-    };
-  }
-
   // Generate access token
   private generateAccessToken(user: any): string {
     const payload = {
@@ -331,7 +279,6 @@ export class AuthService implements OnModuleInit {
       fullname: user.fullname,
       avatar: user.avatar,
       role: user.role,
-      userRoles: user.userRoles,
     };
     return this.jwtService.sign(payload);
   }

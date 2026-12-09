@@ -1,64 +1,30 @@
-import {
-  Controller,
-  Param,
-  Post,
-  Req,
-  UploadedFile,
-  UseInterceptors,
-} from '@nestjs/common';
-import { FileService } from '../services/file.service';
+import { Controller, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileService, MAX_IMAGE_SIZE } from '../services/file.service';
 import { ApiBody, ApiConsumes, ApiOperation } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { Auth } from '@/common/decorators/auth.decorator';
-import { ReqUser } from '@/common/decorators/user.decorator';
-import { AuthUser } from '@/common/interfaces/auth-user.interface';
 
 @Auth()
 @Controller('file')
 export class FileController {
   constructor(private readonly fileService: FileService) {}
+
   @Throttle({ default: { limit: 15, ttl: 60000 } })
-  @ApiOperation({ summary: 'Upload ảnh' })
+  @ApiOperation({
+    summary: 'Tải một ảnh lên máy chủ',
+    description: 'data là đường dẫn tương đối, ví dụ /uploads/abc.jpg. Ảnh tối đa 5 MB.',
+  })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
-    description: 'Tải lên một file ảnh',
     schema: {
       type: 'object',
-      properties: {
-        file: {
-          type: 'string',
-          format: 'binary',
-        },
-      },
+      properties: { file: { type: 'string', format: 'binary' } },
     },
   })
   @Post('image/upload')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMAGE_SIZE } }))
   async uploadFile(@UploadedFile() file: Express.Multer.File) {
     return this.fileService.uploadFile(file);
-  }
-
-  @ApiOperation({ summary: 'Upload ảnh riêng tư' })
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    description: 'Tải lên một file ảnh riêng tư',
-    schema: {
-      type: 'object',
-      properties: {
-        file: {
-          type: 'string',
-          format: 'binary',
-        },
-      },
-    },
-  })
-  @Post('image/upload/private')
-  @UseInterceptors(FileInterceptor('file'))
-  async uploadPrivateFile(
-    @ReqUser() user: AuthUser,
-    @UploadedFile() file: Express.Multer.File,
-  ) {
-    return this.fileService.uploadPrivateFile(user, file);
   }
 }

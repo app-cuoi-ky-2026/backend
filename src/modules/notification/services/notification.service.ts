@@ -8,12 +8,41 @@ import { QueryOption } from '@Common/pipe/query-option.interface';
 import { ApiError } from '@Common/exceptions/api-error';
 import { Op } from 'sequelize';
 import { AuthUser } from '@/common/interfaces/auth-user.interface';
+import { Transaction } from 'sequelize';
+import { NotificationType, RefType } from '../common/constant';
+import { NotificationModel } from '../models/notification.model';
 
 @Injectable()
 export class NotificationService extends BaseService<Notification> {
   constructor(private readonly notificationRepository: NotificationRepository) {
     super(notificationRepository);
   }
+  /**
+   * Gửi thông báo cho một người, chạy trong transaction đang mở (tài liệu chuẩn chung mục 8.1).
+   * Bản do Thành viên 1 tạo sẵn đúng chữ ký; Thành viên 2 có thể chỉnh nội dung.
+   */
+  async send(
+    t: Transaction | null,
+    toUserId: string,
+    type: NotificationType,
+    title: string,
+    content: string,
+    refType: RefType,
+    refId: string,
+  ): Promise<void> {
+    await NotificationModel.create(
+      {
+        userIds: [toUserId],
+        userReadIds: [],
+        type,
+        title,
+        content,
+        metadata: { refType, refId },
+      },
+      { transaction: t ?? undefined },
+    );
+  }
+
   async createNotification(
     createDto: CreateNotificationDto,
   ): Promise<Notification> {

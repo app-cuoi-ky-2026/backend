@@ -1,18 +1,26 @@
+// Loại thông báo của ứng dụng (tài liệu chuẩn chung mục 5.2). Thành viên 2 phụ trách module này.
 export enum NotificationType {
-  HE_THONG = 'Hệ Thống',
+  NEW_REQUEST = 'NEW_REQUEST',
+  REQUEST_ACCEPTED = 'REQUEST_ACCEPTED',
+  REQUEST_REJECTED = 'REQUEST_REJECTED',
+  REQUEST_WITHDRAWN = 'REQUEST_WITHDRAWN',
+  NEW_OFFER = 'NEW_OFFER',
+  OFFER_ACCEPTED = 'OFFER_ACCEPTED',
+  OFFER_REJECTED = 'OFFER_REJECTED',
+  OFFER_WITHDRAWN = 'OFFER_WITHDRAWN',
+  TXN_CREATED = 'TXN_CREATED',
+  CANCEL_REQUESTED = 'CANCEL_REQUESTED',
+  CANCEL_ACCEPTED = 'CANCEL_ACCEPTED',
+  CANCEL_REJECTED = 'CANCEL_REJECTED',
+  COMPLETE_CONFIRMED = 'COMPLETE_CONFIRMED',
+  TXN_COMPLETED = 'TXN_COMPLETED',
+  TXN_CANCELLED = 'TXN_CANCELLED',
 }
 
-export enum PhanHeNotification {
-  TENANT = 'tenant',
-  OWNER = 'owner',
-}
-
-export enum ModuleNotification {
-  TENANT = 'tenant',
-  HO_DONG_THUE = 'hop-dong-thue',
-  HOA_DON = 'hoa-don',
-  KY_THANH_TOAN = 'ky-thanh-toan',
-  YEU_CAU_BAO_TRI_BAO_DUONG = 'yeu-cau-bao-tri-bao-duong',
-  UNIT = 'unit',
-  PROPERTIE = 'propertie',
+// Đối tượng mà thông báo trỏ tới, app dùng để mở đúng màn hình
+export enum RefType {
+  ITEM = 'ITEM',
+  REQUEST = 'REQUEST',
+  OFFER = 'OFFER',
+  TXN = 'TXN',
 }

@@ -1,20 +1,11 @@
-import { IsEnum, IsObject, IsOptional, IsString } from "class-validator";
-import { ModuleNotification, PhanHeNotification } from "../common/constant";
+import { IsEnum, IsString } from 'class-validator';
+import { RefType } from '../common/constant';
 
+// metadata của thông báo: { refType, refId }
 export class MetadataNotificationDto {
-  @IsEnum(PhanHeNotification)
-  @IsOptional()
-  phanHe?: PhanHeNotification;
-
-  @IsEnum(ModuleNotification)
-  @IsOptional()
-  module?: ModuleNotification;
+  @IsEnum(RefType)
+  refType: RefType;
 
   @IsString()
-  @IsOptional()
-  targetId?: string;
-
-  @IsObject()
-  @IsOptional()
-  extra?: Record<string, any>;
+  refId: string;
 }

@@ -9,7 +9,7 @@ import { AuthUser } from '@/common/interfaces/auth-user.interface';
 import * as bcrypt from 'bcrypt';
 import { ConditionUserDto } from '../dto/condition-user.dto';
 import { PageableDto } from '@/common/dto/pageable.dto';
-import { UserRoles, UserStatus, UserRoleType } from '../common/constant';
+import { UserRoles, UserStatus } from '../common/constant';
 import { QueryOption } from '@/common/pipe/query-option.interface';
 import { Op } from 'sequelize';
 import { UpdateUserAdminDto } from '../dto/update-user-admin.dto';

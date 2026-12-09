@@ -1,6 +1,7 @@
-import { OmitType, PartialType } from '@nestjs/swagger';
+import { PartialType, PickType } from '@nestjs/swagger';
 import { User } from '../entities/user.entity';
 
+// Người dùng chỉ được sửa các trường cá nhân này
 export class UpdateUserProfileDto extends PartialType(
-  OmitType(User, ['_id', 'email', 'role', 'userRoles', 'userStatus']),
+  PickType(User, ['fullname', 'phone', 'avatar', 'birthday', 'gender']),
 ) {}
