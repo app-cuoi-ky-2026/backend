@@ -15,13 +15,14 @@ Stack: NestJS 11, Sequelize (`sequelize-typescript`), PostgreSQL 15, Redis 7, JW
 cp simple.env .env                   # lần đầu
 docker compose up -d postgres redis  # hoặc PostgreSQL/Redis cài sẵn, xem docs/huong-dan-chay.md
 npm install
+npm run migrate                      # chạy migration mới (sau mỗi lần pull)
 npm run seed                         # 3 tài khoản (minh@/lan@/dung@test.com, mật khẩu 12345678) + 6 bài đăng
 npm run start:dev                    # http://localhost:3000/api · Swagger /api/docs · /api/health
 npx tsc --noEmit                     # kiểm tra kiểu, chạy trước mỗi commit
 npm run build
 ```
 
-`DB_SYNC=true` cho Sequelize tự tạo/sửa bảng theo model (không có migration). Đổi cột của bảng dùng chung thì báo nhóm.
+`DB_SYNC=true` cho Sequelize tự tạo bảng/thêm cột theo model. Đổi kiểu cột hoặc dữ liệu đã có thì viết migration trong `src/database/migrations/` (umzug, có `up` và `down`, chạy được trên CSDL mới lẫn CSDL đã sync) và báo nhóm. Cách viết: docs/huong-dan-chay.md mục 5.1.
 
 ## Cấu trúc và người phụ trách
 

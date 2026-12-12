@@ -18,7 +18,9 @@
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
-    "seed": "ts-node -r tsconfig-paths/register src/database/seed.ts"
+    "seed": "ts-node -r tsconfig-paths/register src/database/seed.ts",
+    "migrate": "ts-node src/database/migrate.ts",
+    "migrate:prod": "node dist/database/migrate.js"
   },
   "dependencies": {
     "@nest-lab/throttler-storage-redis": "^1.2.0",
@@ -39,6 +41,7 @@
     "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
+    "dotenv": "^16.6.1",
     "google-auth-library": "^10.6.2",
     "handlebars": "^4.7.8",
     "ioredis": "^6.1.1",
@@ -52,6 +55,7 @@
     "sequelize": "^6.37.7",
     "sequelize-typescript": "^2.1.6",
     "ua-parser-js": "^2.0.9",
+    "umzug": "^3.8.3",
     "uuid": "^11.1.0"
   },
   "devDependencies": {
