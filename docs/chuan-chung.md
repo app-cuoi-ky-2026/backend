@@ -157,7 +157,6 @@ Lấy từ bản mock UI. Thành viên 1 tạo sẵn thư mục theme và các c
 | Nhóm | Giá trị enum và nhãn hiển thị |
 |---|---|
 | ItemType | GIVEAWAY: Tặng miễn phí; TRADE: Trao đổi |
-| ItemCondition | LIKE_NEW: Như mới; GOOD: Còn tốt; USED: Đã dùng nhiều |
 | ItemStatus | AVAILABLE: Khả dụng; LOCKED: Đã khóa; COMPLETED: Hoàn thành |
 | RequestStatus | PENDING: Đang chờ; ACCEPTED: Đã chấp nhận; REJECTED: Đã từ chối; WITHDRAWN: Đã rút |
 | OfferStatus | PENDING: Đang chờ; ACCEPTED: Đã chấp nhận; REJECTED: Đã từ chối; WITHDRAWN: Đã rút; INVALID: Không còn hiệu lực |
@@ -177,7 +176,7 @@ export class ItemModel extends Model implements Item {
   @Column({ allowNull: false }) title: string;
   @Column(DataType.TEXT) description?: string;
   @Column({ type: DataType.ENUM(...Object.values(ItemType)) }) type: ItemType;            // GIVEAWAY | TRADE
-  @Column({ type: DataType.ENUM(...Object.values(ItemCondition)) }) condition: ItemCondition; // LIKE_NEW | GOOD | USED
+  @Column({ type: DataType.STRING(100) }) condition: string;                                // tự nhập, ví dụ "Còn tốt, hơi trầy"
   @Column({ type: DataType.ENUM(...Object.values(ItemStatus)), defaultValue: ItemStatus.AVAILABLE }) status: ItemStatus;
   @Column(DataType.DOUBLE) lat: number;
   @Column(DataType.DOUBLE) lng: number;
@@ -192,7 +191,7 @@ export class ItemModel extends Model implements Item {
 | Bảng | Cột chính | Ghi chú |
 |---|---|---|
 | user | _id, fullname, email (duy nhất), phone (duy nhất), avatar. Mật khẩu băm nằm ở bảng auth_provider | Có sẵn trong bộ khung. Email là tên đăng nhập; số điện thoại hiển thị cho đối phương khi giao dịch được tạo. Thành viên 1 bỏ các cột thừa (CCCD, ngân hàng, tổ chức) |
-| item | _id, ownerId, title, description, type, condition, status, lat, lng, addressText, deletedAt | Xem 4.4 cho giá trị enum. Xóa mềm (paranoid: true): xóa bài chỉ ghi deletedAt, các truy vấn thường tự bỏ qua bài đã xóa |
+| item | _id, ownerId, title, description, type, condition, status, lat, lng, addressText, deletedAt | Xem 4.4 cho giá trị enum. condition (tình trạng) là chữ người đăng tự nhập, tối đa 100 ký tự, không phải enum. Xóa mềm (paranoid: true): xóa bài chỉ ghi deletedAt, các truy vấn thường tự bỏ qua bài đã xóa |
 | item_photo | _id, itemId (onDelete CASCADE), url, sortOrder | 0 đến 3 ảnh mỗi bài; url là đường dẫn tương đối /uploads/<tên file>; ảnh đầu tiên là ảnh đại diện |
 | gift_request | _id, itemId, requesterId, status | Duy nhất theo (itemId, requesterId), khai báo bằng unique index trong @Table. Gửi lại được nếu bản cũ là WITHDRAWN hoặc REJECTED: cập nhật lại bản cũ thành PENDING |
 | offer | _id, itemXId, itemYId, offererId, status | Duy nhất theo (itemXId, offererId). Quy tắc gửi lại giống gift_request. INVALID khi X hoặc Y đã bị khóa |
