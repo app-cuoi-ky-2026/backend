@@ -22,7 +22,7 @@ Nhóm đã thống nhất React Native cho giao diện và NestJS cho máy chủ
 | Ngôn ngữ | TypeScript cho cả mobile và server | Một ngôn ngữ cho cả nhóm, bắt lỗi kiểu sớm | Bật chế độ strict |
 | Ứng dụng di động | React Native với Expo, React Navigation (tab và stack), TanStack Query (gọi API, lưu tạm, làm mới), axios, expo-secure-store (lưu token), expo-image-picker, expo-location | Chạy thử nhanh trên điện thoại thật bằng Expo Go; thư viện phổ biến, nhiều tài liệu | Bản nộp nên build ra file cài đặt (APK) để chạy không cần Expo Go |
 | Máy chủ | NestJS 11, Sequelize (sequelize-typescript), JWT (passport-jwt) có access token và refresh token, bcrypt, class-validator, @nestjs/swagger, @nestjs/schedule, @nestjs/config, @nestjs/throttler | Dùng lại bộ khung có sẵn (đăng nhập, người dùng, tải ảnh, thông báo đã chạy); chia module rõ ràng, mỗi người một module | Tài liệu API tự sinh tại /api/docs; kiểm tra máy chủ sống tại /api/health |
-| Cơ sở dữ liệu | PostgreSQL 15 và Redis 7 chạy bằng Docker (docker-compose.yml trong kho backend), không cài trực tiếp. Redis bộ khung dùng để giới hạn tần suất gọi API, máy chủ cần Redis mới chạy đúng | Có transaction và khóa dòng (SELECT … FOR UPDATE) để xử lý đồng thời | Mỗi người chạy CSDL traodoido trên Docker ở máy mình, dùng dữ liệu mẫu (seed) để có dữ liệu giống nhau (cách chạy ở mục 3.2). Đặt DB_SYNC=true để Sequelize tự tạo, sửa bảng; đổi cột thì báo nhóm |
+| Cơ sở dữ liệu | PostgreSQL 15 và Redis 7 chạy bằng Docker (docker-compose.yml trong kho backend), không cài trực tiếp. Redis bộ khung dùng để giới hạn tần suất gọi API, máy chủ cần Redis mới chạy đúng | Có transaction và khóa dòng (SELECT … FOR UPDATE) để xử lý đồng thời | Mỗi người chạy CSDL traodoido trên Docker ở máy mình, dùng dữ liệu mẫu (seed) để có dữ liệu giống nhau (cách chạy ở mục 3.2). Đặt DB_SYNC=true để Sequelize tự tạo bảng, thêm cột. Đổi kiểu cột hoặc đổi dữ liệu đã có thì viết migration (npm run migrate, xem huong-dan-chay mục 5.1) và báo nhóm |
 | Xử lý đồng thời | Transaction của Sequelize cộng khóa dòng (SELECT … FOR UPDATE) trên bảng item | Khi nhiều người cùng thao tác trên một món, chỉ một thao tác thắng | Chi tiết ở mục 8 |
 | Hẹn giờ 30 phút, 24 giờ | @Cron chạy mỗi phút trên máy chủ để xử lý giao dịch quá hạn (ScheduleModule đã bật sẵn trong app.module.ts) | Máy chủ chạy nền nên không phụ thuộc có ai mở app | Chi tiết ở mục 9 |
 | Thông báo | Dùng lại module notification có sẵn (bảng notification), Thành viên 2 sửa lại loại thông báo; app gọi lại API mỗi 15 giây khi đang mở và hiện số chưa đọc trên tab | Đơn giản, chắc chạy được | Thông báo đẩy khi app đóng là phần mở rộng, cần build riêng và nhiều cấu hình |
@@ -76,6 +76,7 @@ github.com/app-cuoi-ky-2026/backend    (NestJS 11 + Sequelize, TV4 đã dựng)
 cp simple.env .env                     # rồi sửa các dòng bên dưới
 docker compose up -d postgres redis    # chạy CSDL và Redis
 npm install
+npm run migrate                        # cập nhật CSDL theo các migration mới (chạy sau mỗi lần pull)
 npm run seed                            # 3 tài khoản thử + 6 bài đăng mẫu
 npm run start:dev                      # http://localhost:3000/api, tài liệu /api/docs
 
