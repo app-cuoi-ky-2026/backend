@@ -24,6 +24,7 @@ import { RepositoryModule } from './modules/repository/repository.module';
 import { ItemModule } from './modules/item/item.module';
 import { ItemLockModule } from './modules/item-lock/item-lock.module';
 import { TransactionModule } from './modules/transaction/transaction.module';
+import { OfferModule } from './modules/offer/offer.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { TransactionModule } from './modules/transaction/transaction.module';
     ItemModule,
     ItemLockModule,
     TransactionModule,
+    OfferModule,
   ],
   controllers: [AppController],
   providers: [
