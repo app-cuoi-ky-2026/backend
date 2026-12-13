@@ -25,6 +25,7 @@ Kho chỉ có 3 tài liệu, đọc theo thứ tự:
 cp simple.env .env
 docker compose up -d postgres redis     # hoặc PostgreSQL/Redis cài sẵn, xem docs/huong-dan-chay.md
 npm install
+npm run migrate                         # cập nhật CSDL (chạy sau mỗi lần pull)
 npm run seed                            # 3 tài khoản thử + 6 bài đăng mẫu
 npm run start:dev                       # http://localhost:3000/api
 npx tsc --noEmit                        # kiểm tra kiểu trước khi commit
@@ -68,6 +69,7 @@ Mỗi người chỉ sửa trong thư mục module của mình. Cần đổi ph�
 | `config/` | Đọc `.env`: cổng, JWT, Redis, kết nối CSDL, Swagger |
 | `database/database.module.ts` | Kết nối PostgreSQL qua Sequelize |
 | `database/seed.ts` | `npm run seed`: tạo dữ liệu mẫu |
+| `database/migrate.ts`, `database/migrations/` | `npm run migrate`: chạy migration (umzug), xem docs/huong-dan-chay.md mục 5.1 |
 | `common/base/` | `BaseRepository`, `BaseService`: hàm đọc ghi dùng chung (getPage, getOne, create...) |
 | `common/constants/entity.constant.ts` | `EntityTable`: tên tất cả bảng |
 | `common/constants/base.constant.ts` | `@StrObjectId()`: khóa chính `_id` dạng chuỗi 32 ký tự |

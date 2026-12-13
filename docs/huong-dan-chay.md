@@ -71,6 +71,7 @@ cp simple.env .env
 
 ```bash
 npm install
+npm run migrate       # cập nhật cấu trúc/dữ liệu CSDL theo migration (chạy lại không sao)
 npm run seed          # 3 tài khoản + 6 bài đăng mẫu (chạy lại nhiều lần không bị trùng)
 npm run start:dev     # tự khởi động lại khi sửa code
 ```
@@ -140,11 +141,25 @@ npx expo start -c
 |---|---|
 | Bật CSDL (cách A) | `docker compose up -d postgres redis` |
 | Bật CSDL (cách B) | `sudo service postgresql start && sudo service redis-server start` |
+| Sau khi pull backend | `npm install && npm run migrate` |
 | Chạy backend | `npm run start:dev` (trong `~/traodoido/backend`) |
 | Chạy app | `npx expo start` (trong `C:\code\traodoido\app`) |
 | Kiểm tra kiểu trước khi commit | backend: `npx tsc --noEmit` · app: `npm run typecheck` |
 | Xem API của cả nhóm | http://localhost:3000/api/docs |
 | Xóa sạch dữ liệu rồi tạo lại | `sudo -u postgres dropdb traodoido && sudo -u postgres createdb -O traodoido traodoido && npm run seed` (cách B) |
+
+### 5.1. Migration (đổi CSDL đã có dữ liệu)
+
+`DB_SYNC=true` chỉ lo tạo bảng và thêm cột. Khi cần đổi kiểu cột hoặc sửa dữ liệu cũ (ví dụ `item.condition` từ ENUM sang chữ), viết migration để máy ai cũng chạy giống nhau:
+
+| Lệnh | Tác dụng |
+|---|---|
+| `npm run migrate` | Chạy các migration chưa chạy (đã chạy thì bỏ qua) |
+| `npm run migrate -- status` | Xem migration nào đã chạy `[x]`, chưa chạy `[ ]` |
+| `npm run migrate -- down` | Hoàn tác migration gần nhất |
+| `docker compose exec app npm run migrate:prod` | Chạy trong container khi backend chạy bằng Docker |
+
+Viết migration mới: tạo `src/database/migrations/<YYYYMMDD>-<tên>.ts` có hai hàm `up(db)` và `down(db)` (xem file `20261212-item-condition-text.ts`), rồi thêm vào cuối mảng trong `migrations/index.ts`. Viết sao cho chạy được cả trên CSDL mới lẫn CSDL mà DB_SYNC đã sửa. Danh sách đã chạy lưu ở bảng `SequelizeMeta`.
 
 ## 6. Quy trình Git
 

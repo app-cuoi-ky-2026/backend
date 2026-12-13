@@ -22,7 +22,7 @@ Nhóm đã thống nhất React Native cho giao diện và NestJS cho máy chủ
 | Ngôn ngữ | TypeScript cho cả mobile và server | Một ngôn ngữ cho cả nhóm, bắt lỗi kiểu sớm | Bật chế độ strict |
 | Ứng dụng di động | React Native với Expo, React Navigation (tab và stack), TanStack Query (gọi API, lưu tạm, làm mới), axios, expo-secure-store (lưu token), expo-image-picker, expo-location | Chạy thử nhanh trên điện thoại thật bằng Expo Go; thư viện phổ biến, nhiều tài liệu | Bản nộp nên build ra file cài đặt (APK) để chạy không cần Expo Go |
 | Máy chủ | NestJS 11, Sequelize (sequelize-typescript), JWT (passport-jwt) có access token và refresh token, bcrypt, class-validator, @nestjs/swagger, @nestjs/schedule, @nestjs/config, @nestjs/throttler | Dùng lại bộ khung có sẵn (đăng nhập, người dùng, tải ảnh, thông báo đã chạy); chia module rõ ràng, mỗi người một module | Tài liệu API tự sinh tại /api/docs; kiểm tra máy chủ sống tại /api/health |
-| Cơ sở dữ liệu | PostgreSQL 15 và Redis 7 chạy bằng Docker (docker-compose.yml trong kho backend), không cài trực tiếp. Redis bộ khung dùng để giới hạn tần suất gọi API, máy chủ cần Redis mới chạy đúng | Có transaction và khóa dòng (SELECT … FOR UPDATE) để xử lý đồng thời | Mỗi người chạy CSDL traodoido trên Docker ở máy mình, dùng dữ liệu mẫu (seed) để có dữ liệu giống nhau (cách chạy ở mục 3.2). Đặt DB_SYNC=true để Sequelize tự tạo, sửa bảng; đổi cột thì báo nhóm |
+| Cơ sở dữ liệu | PostgreSQL 15 và Redis 7 chạy bằng Docker (docker-compose.yml trong kho backend), không cài trực tiếp. Redis bộ khung dùng để giới hạn tần suất gọi API, máy chủ cần Redis mới chạy đúng | Có transaction và khóa dòng (SELECT … FOR UPDATE) để xử lý đồng thời | Mỗi người chạy CSDL traodoido trên Docker ở máy mình, dùng dữ liệu mẫu (seed) để có dữ liệu giống nhau (cách chạy ở mục 3.2). Đặt DB_SYNC=true để Sequelize tự tạo bảng, thêm cột. Đổi kiểu cột hoặc đổi dữ liệu đã có thì viết migration (npm run migrate, xem huong-dan-chay mục 5.1) và báo nhóm |
 | Xử lý đồng thời | Transaction của Sequelize cộng khóa dòng (SELECT … FOR UPDATE) trên bảng item | Khi nhiều người cùng thao tác trên một món, chỉ một thao tác thắng | Chi tiết ở mục 8 |
 | Hẹn giờ 30 phút, 24 giờ | @Cron chạy mỗi phút trên máy chủ để xử lý giao dịch quá hạn (ScheduleModule đã bật sẵn trong app.module.ts) | Máy chủ chạy nền nên không phụ thuộc có ai mở app | Chi tiết ở mục 9 |
 | Thông báo | Dùng lại module notification có sẵn (bảng notification), Thành viên 2 sửa lại loại thông báo; app gọi lại API mỗi 15 giây khi đang mở và hiện số chưa đọc trên tab | Đơn giản, chắc chạy được | Thông báo đẩy khi app đóng là phần mở rộng, cần build riêng và nhiều cấu hình |
@@ -76,6 +76,7 @@ github.com/app-cuoi-ky-2026/backend    (NestJS 11 + Sequelize, TV4 đã dựng)
 cp simple.env .env                     # rồi sửa các dòng bên dưới
 docker compose up -d postgres redis    # chạy CSDL và Redis
 npm install
+npm run migrate                        # cập nhật CSDL theo các migration mới (chạy sau mỗi lần pull)
 npm run seed                            # 3 tài khoản thử + 6 bài đăng mẫu
 npm run start:dev                      # http://localhost:3000/api, tài liệu /api/docs
 
@@ -157,7 +158,6 @@ Lấy từ bản mock UI. Thành viên 1 tạo sẵn thư mục theme và các c
 | Nhóm | Giá trị enum và nhãn hiển thị |
 |---|---|
 | ItemType | GIVEAWAY: Tặng miễn phí; TRADE: Trao đổi |
-| ItemCondition | LIKE_NEW: Như mới; GOOD: Còn tốt; USED: Đã dùng nhiều |
 | ItemStatus | AVAILABLE: Khả dụng; LOCKED: Đã khóa; COMPLETED: Hoàn thành |
 | RequestStatus | PENDING: Đang chờ; ACCEPTED: Đã chấp nhận; REJECTED: Đã từ chối; WITHDRAWN: Đã rút |
 | OfferStatus | PENDING: Đang chờ; ACCEPTED: Đã chấp nhận; REJECTED: Đã từ chối; WITHDRAWN: Đã rút; INVALID: Không còn hiệu lực |
@@ -177,7 +177,7 @@ export class ItemModel extends Model implements Item {
   @Column({ allowNull: false }) title: string;
   @Column(DataType.TEXT) description?: string;
   @Column({ type: DataType.ENUM(...Object.values(ItemType)) }) type: ItemType;            // GIVEAWAY | TRADE
-  @Column({ type: DataType.ENUM(...Object.values(ItemCondition)) }) condition: ItemCondition; // LIKE_NEW | GOOD | USED
+  @Column({ type: DataType.STRING(100) }) condition: string;                                // tự nhập, ví dụ "Còn tốt, hơi trầy"
   @Column({ type: DataType.ENUM(...Object.values(ItemStatus)), defaultValue: ItemStatus.AVAILABLE }) status: ItemStatus;
   @Column(DataType.DOUBLE) lat: number;
   @Column(DataType.DOUBLE) lng: number;
@@ -192,7 +192,7 @@ export class ItemModel extends Model implements Item {
 | Bảng | Cột chính | Ghi chú |
 |---|---|---|
 | user | _id, fullname, email (duy nhất), phone (duy nhất), avatar. Mật khẩu băm nằm ở bảng auth_provider | Có sẵn trong bộ khung. Email là tên đăng nhập; số điện thoại hiển thị cho đối phương khi giao dịch được tạo. Thành viên 1 bỏ các cột thừa (CCCD, ngân hàng, tổ chức) |
-| item | _id, ownerId, title, description, type, condition, status, lat, lng, addressText, deletedAt | Xem 4.4 cho giá trị enum. Xóa mềm (paranoid: true): xóa bài chỉ ghi deletedAt, các truy vấn thường tự bỏ qua bài đã xóa |
+| item | _id, ownerId, title, description, type, condition, status, lat, lng, addressText, deletedAt | Xem 4.4 cho giá trị enum. condition (tình trạng) là chữ người đăng tự nhập, tối đa 100 ký tự, không phải enum. Xóa mềm (paranoid: true): xóa bài chỉ ghi deletedAt, các truy vấn thường tự bỏ qua bài đã xóa |
 | item_photo | _id, itemId (onDelete CASCADE), url, sortOrder | 0 đến 3 ảnh mỗi bài; url là đường dẫn tương đối /uploads/<tên file>; ảnh đầu tiên là ảnh đại diện |
 | gift_request | _id, itemId, requesterId, status | Duy nhất theo (itemId, requesterId), khai báo bằng unique index trong @Table. Gửi lại được nếu bản cũ là WITHDRAWN hoặc REJECTED: cập nhật lại bản cũ thành PENDING |
 | offer | _id, itemXId, itemYId, offererId, status | Duy nhất theo (itemXId, offererId). Quy tắc gửi lại giống gift_request. INVALID khi X hoặc Y đã bị khóa |

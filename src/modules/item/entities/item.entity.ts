@@ -10,7 +10,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { BaseEntity } from '@Common/interfaces/base-entity.interface';
-import { ItemCondition, ItemStatus, ItemType } from '../common/constant';
+import { ItemStatus, ItemType, MAX_CONDITION_LENGTH } from '../common/constant';
 import { ItemPhoto } from './item-photo.entity';
 
 // Bài đăng (món đồ). Các dto tạo/sửa lấy trường từ lớp này.
@@ -37,9 +37,11 @@ export class Item implements BaseEntity {
   @IsEnum(ItemType)
   type: ItemType;
 
-  @ApiProperty({ enum: ItemCondition })
-  @IsEnum(ItemCondition)
-  condition: ItemCondition;
+  @ApiProperty({ example: 'Còn tốt, hơi trầy ở yên xe', description: 'Tình trạng do người đăng tự nhập' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(MAX_CONDITION_LENGTH)
+  condition: string;
 
   @ApiProperty({ enum: ItemStatus })
   status: ItemStatus;

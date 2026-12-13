@@ -3,7 +3,7 @@ import { EntityTable } from '@Common/constants/entity.constant';
 import { StrObjectId } from '@Common/constants/base.constant';
 import { UserModel } from '@/modules/user/models/user.model';
 import { Item } from '../entities/item.entity';
-import { ItemCondition, ItemStatus, ItemType } from '../common/constant';
+import { ItemStatus, ItemType, MAX_CONDITION_LENGTH } from '../common/constant';
 import { ItemPhotoModel } from './item-photo.model';
 
 /**
@@ -33,8 +33,8 @@ export class ItemModel extends Model implements Item {
   @Column({ type: DataType.ENUM(...Object.values(ItemType)), allowNull: false })
   type: ItemType;
 
-  @Column({ type: DataType.ENUM(...Object.values(ItemCondition)), allowNull: false })
-  condition: ItemCondition;
+  @Column({ type: DataType.STRING(MAX_CONDITION_LENGTH), allowNull: false })
+  condition: string;
 
   @Column({
     type: DataType.ENUM(...Object.values(ItemStatus)),
