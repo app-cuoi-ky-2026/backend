@@ -42,7 +42,7 @@ npx tsc --noEmit                        # kiểm tra kiểu trước khi commit
 |---|---|---|
 | Tài khoản, Bài đăng, phần dùng chung | `src/modules/item`, dọn `auth/`, `user/`, `file/` | Thành viên 1 – Lê Minh Long |
 | Tặng đồ, Thông báo | `src/modules/gift-request` *(chưa có)*, `src/modules/notification` | Thành viên 2 – Lê Đức Mạnh |
-| Trao đổi, Khóa vật phẩm | `src/modules/offer` *(chưa có)*, `src/modules/item-lock` | Thành viên 3 – Phạm Minh Đức |
+| Trao đổi, Khóa vật phẩm | `src/modules/offer`, `src/modules/item-lock` | Thành viên 3 – Phạm Minh Đức |
 | Giao dịch, bộ khung | `src/modules/transaction` | Thành viên 4 – Nguyễn Tùng Dương |
 
 Mỗi người chỉ sửa trong thư mục module của mình. Cần đổi phần dùng chung thì báo Thành viên 1.
@@ -88,10 +88,11 @@ Mỗi người chỉ sửa trong thư mục module của mình. Cần đổi ph�
 | `user/` | Bảng `user`, `GET/PUT /user/me` | có sẵn (TV1 chỉnh) |
 | `file/` | `POST /file/image/upload`: lưu ảnh vào `uploads/` | có sẵn (TV1 chỉnh) |
 | `item/` | Bài đăng: model `item`, `item_photo`, enum, mã lỗi `ErrorCode`, API `/item` | TV1 |
-| `item-lock/` | `ItemLockService`: khóa dòng món đồ, đổi trạng thái AVAILABLE/LOCKED/COMPLETED | TV3 |
+| `item-lock/` | `ItemLockService`: khóa dòng (`SELECT ... FOR UPDATE`), kiểm tra & chuyển trạng thái `AVAILABLE` / `LOCKED` / `COMPLETED` | TV3 |
 | `notification/` | Bảng `notification`, danh sách thông báo, `NotificationService.send()` | TV2 |
 | `transaction/` | `TransactionService.createInTransaction()` – **bản khung, chưa lưu CSDL** | TV4 |
-| `gift-request/`, `offer/` | *Chưa có* – TV2, TV3 tạo theo mẫu `item/` | TV2, TV3 |
+| `offer/` | Đề xuất trao đổi: model `offer`, enum `OfferStatus`, 7 API trao đổi, kịch bản test đồng thời (`scripts/test-concurrency.ts`) | TV3 |
+| `gift-request/` | *Chưa có* – TV2 tạo theo mẫu `item/` | TV2 |
 | `redis/`, `repository/` | Kết nối Redis; đăng ký model Sequelize (`repository/common/sequelize-model.ts`) | có sẵn |
 | `mail-config/`, `send-mail/`, `recaptcha/` | Gửi mail, reCAPTCHA của bộ khung – app không dùng | có sẵn |
 
@@ -111,6 +112,24 @@ Trong mỗi module: `controllers/` (khai báo API) · `services/` (nghiệp vụ
 
 Lưu ý cho TV2, TV3: `ItemRepository.countPending` đọc bảng `gift_request` (`"itemId"`, `status`) và `offer` (`"itemXId"`, `"itemYId"`, `status`) nếu bảng đã tồn tại, nên giữ đúng tên cột như `docs/chuan-chung.md` mục 5.1.
 Bài đăng xóa mềm (`deletedAt`): SQL thô trên bảng `item` phải thêm `"deletedAt" IS NULL`.
+
+## API đề xuất trao đổi & Khóa vật phẩm (TV3)
+
+| API | Mô tả |
+|---|---|
+| `POST /item/:id/offer` | Gửi đề xuất đổi Y`{ itemYId }` lấy X (cả X và Y đều phải `TRADE` & `AVAILABLE`; cho gửi lại nếu bản ghi cũ là `WITHDRAWN` / `REJECTED` / `INVALID`) |
+| `GET /item/:id/offer` | Danh sách đề xuất gửi tới bài X (chỉ chủ bài X, phân trang, sắp từ cũ đến mới) |
+| `GET /offer/mine` | Đề xuất do tôi gửi đi (phân trang, mới nhất lên trên) |
+| `GET /offer/:id` | Chi tiết đề xuất kèm `itemX` (ảnh, chủ bài), `itemY` (ảnh) và `offerer` (chỉ chủ bài X hoặc người gửi được xem) |
+| `POST /offer/:id/accept` | Chủ bài X chấp nhận: khóa đồng thời X và Y, chuyển đề xuất `PENDING` khác liên quan tới X/Y sang `INVALID`, tạo giao dịch và trả `{ offer, transaction }` |
+| `POST /offer/:id/reject` | Chủ bài X từ chối đề xuất đang `PENDING` |
+| `POST /offer/:id/withdraw` | Người gửi rút đề xuất đang `PENDING` |
+
+Kiểm thử xử lý đồng thời (4 kịch bản: tranh chấp món Y, chống deadlock khóa chéo, tranh chấp `accept`/`withdraw`, chặn chuyển trạng thái sai trong `ItemLockService`):
+
+```bash
+npx ts-node -r tsconfig-paths/register src/modules/offer/scripts/test-concurrency.ts
+```
 
 ## Đã thay đổi so với bộ khung ban đầu
 
