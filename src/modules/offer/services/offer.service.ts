@@ -268,7 +268,7 @@ export class OfferService extends BaseService<Offer> {
           comp.offererId,
           NotificationType.OFFER_REJECTED,
           'Đề xuất không còn hiệu lực',
-          'Món đồ trong đề xuất trao đổi của bạn đã được chấp nhận ở giao dịch khác',
+          'Món đồ bạn muốn trao đổi đã được người đăng trao đổi với người khác',
           RefType.OFFER,
           comp._id,
         );
