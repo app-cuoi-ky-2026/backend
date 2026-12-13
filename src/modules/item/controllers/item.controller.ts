@@ -26,11 +26,13 @@ export class ItemController {
 
   @ApiOperation({
     summary: 'Danh sách bài khả dụng cho trang chủ (F1.1)',
-    description: 'Có lat và lng thì mỗi bài có thêm distanceKm và danh sách sắp theo khoảng cách tăng dần',
+    description:
+      'Có lat và lng thì mỗi bài có thêm distanceKm và danh sách sắp theo khoảng cách tăng dần. ' +
+      'Mỗi bài kèm myRequestId, myOfferId: yêu cầu/đề xuất người đang đăng nhập đã gửi (PENDING hoặc ACCEPTED), null nếu chưa gửi',
   })
   @Get()
-  list(@Query() query: QueryItemDto) {
-    return this.itemService.listAvailable(query);
+  list(@ReqUser() user: AuthUser, @Query() query: QueryItemDto) {
+    return this.itemService.listAvailable(query, user.id);
   }
 
   @ApiGet({ mode: 'page', path: 'mine', summary: 'Bài đăng của tôi (F1.5), kèm pendingRequestCount, pendingOfferCount' })
@@ -38,7 +40,7 @@ export class ItemController {
     return this.itemService.listMine(user.id, query);
   }
 
-  @ApiOperation({ summary: 'Chi tiết bài đăng (F1.6, F2.1, F3.1), kèm ảnh và chủ bài' })
+  @ApiOperation({ summary: 'Chi tiết bài đăng (F1.6, F2.1, F3.1), kèm ảnh và chủ bài; người xem không phải chủ bài có thêm myRequestId, myOfferId' })
   @Get(':id')
   detail(@ReqUser() user: AuthUser, @Param('id') id: string) {
     return this.itemService.getDetail(id, user.id);

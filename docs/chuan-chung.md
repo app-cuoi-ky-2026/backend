@@ -146,8 +146,8 @@ Lấy từ bản mock UI. Thành viên 1 tạo sẵn thư mục theme và các c
 |---|---|
 | Button | Thuộc tính variant: primary hoặc outlined; size: normal hoặc small; có trạng thái loading và disabled |
 | Chip, Segmented | Chip lọc và bộ chuyển tab Yêu cầu, Đề xuất |
-| Card, ItemCard | Thẻ trắng viền mảnh; ItemCard là một dòng món đồ (ảnh, tên, nhãn, khoảng cách) |
-| StatusTag | Nhận loại và nhãn, tự chọn màu theo bảng 4.1 |
+| Card, ItemCard | Thẻ trắng viền mảnh; ItemCard là một dòng món đồ (ảnh, tên, nhãn, khoảng cách). Trang chủ: bài của mình có viền màu chính và nhãn Bài của bạn; bài mình đã gửi yêu cầu/đề xuất có nhãn Đã gửi yêu cầu / Đã gửi đề xuất |
+| StatusTag | Nhận loại và nhãn, tự chọn màu theo bảng 4.1 (loại mine: nền primary, chữ onPrimary, chỉ dùng cho nhãn Bài của bạn). Trạng thái món đồ ở mọi màn đều dùng StatusTag với itemStatusTag (chữ Khả dụng), không viết chữ riêng |
 | ConfirmDialog | Hộp thoại xác nhận: tiêu đề, một dòng giải thích, nút chính, nút phụ (mẫu F1.8) |
 | ResultScreen | Màn thành công hoặc kết quả: biểu tượng, tiêu đề, mô tả, 2 nút (mẫu F1.4) |
 | PhotoPlaceholder | Khối xám có chữ Ảnh khi chưa có ảnh |
@@ -289,6 +289,7 @@ Thông báo (F2.5) mở màn theo refType: ITEM → ItemDetail; REQUEST → Requ
 ### 6.4. Quy tắc nút ở ItemDetailScreen (Thành viên 1 viết)
 - Người xem là chủ bài: chuyển sang MyPostDetail.
 - Món đồ không còn AVAILABLE: ẩn nút hành động, hiện dòng Món đồ này không còn khả dụng.
+- Mình đã gửi yêu cầu/đề xuất cho món này (myRequestId hoặc myOfferId khác null): hiện dòng Bạn đã gửi ... và nút Xem yêu cầu đã gửi (RequestDetail) hoặc Xem đề xuất đã gửi (OfferDetail), không hiện nút gửi.
 - Bài Tặng miễn phí: nút Gửi yêu cầu nhận đồ, mở ConfirmRequest (Thành viên 2).
 - Bài Trao đổi: nút Đề xuất trao đổi, mở PickMyItem (Thành viên 3).
 
@@ -324,8 +325,8 @@ Mọi lỗi do HttpExceptionFilter có sẵn trả về dạng { success: false,
 | GET /user/me, PUT /user/me | Có sẵn. Xem, sửa thông tin người dùng hiện tại | TV1 |
 | POST /file/image/upload | Có sẵn. Tải một ảnh (multipart, trường file), data là đường dẫn ảnh | TV1 |
 | POST /item | Tạo bài; thân yêu cầu JSON gồm các trường và photoUrls (0 đến 3 đường dẫn đã tải lên) | TV1 |
-| GET /item | Danh sách món AVAILABLE. Tham số: q, type, lat, lng, radiusKm, page, limit. Có lat và lng thì trả thêm distanceKm và sắp tăng dần theo khoảng cách | TV1 |
-| GET /item/mine, GET /item/:id | Bài của tôi; chi tiết một bài (kèm ảnh và tên chủ bài) | TV1 |
+| GET /item | Danh sách món AVAILABLE. Tham số: q, type, lat, lng, radiusKm, page, limit. Có lat và lng thì trả thêm distanceKm và sắp tăng dần theo khoảng cách. Mỗi món kèm myRequestId, myOfferId: _id yêu cầu/đề xuất mà người đang đăng nhập đã gửi cho món đó (PENDING hoặc ACCEPTED), null nếu chưa gửi | TV1 |
+| GET /item/mine, GET /item/:id | Bài của tôi; chi tiết một bài (kèm ảnh và tên chủ bài). Chi tiết: chủ bài có thêm pendingRequestCount, pendingOfferCount; người khác có thêm myRequestId, myOfferId như GET /item | TV1 |
 | PATCH /item/:id, DELETE /item/:id | Sửa, xóa mềm (chỉ chủ bài, chỉ khi AVAILABLE và không có yêu cầu hoặc đề xuất PENDING) | TV1 |
 | POST /item/:id/request | Gửi yêu cầu nhận đồ | TV2 |
 | GET /item/:id/request | Danh sách yêu cầu của một bài (chủ bài), sắp theo thời gian gửi tăng dần | TV2 |

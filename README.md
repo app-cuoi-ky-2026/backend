@@ -102,9 +102,9 @@ Trong mỗi module: `controllers/` (khai báo API) · `services/` (nghiệp vụ
 | API | Mô tả |
 |---|---|
 | `POST /item` | Tạo bài: title, description, type, condition, lat, lng, addressText, photoUrls (0–3) |
-| `GET /item` | Bài AVAILABLE. `q` (tên hoặc địa điểm), `type`, `lat`, `lng`, `radiusKm`, `page`, `limit`. Có lat/lng thì thêm `distanceKm` và sắp tăng dần |
+| `GET /item` | Bài AVAILABLE. `q` (tên hoặc địa điểm), `type`, `lat`, `lng`, `radiusKm`, `page`, `limit`. Có lat/lng thì thêm `distanceKm` và sắp tăng dần. Mỗi bài kèm `myRequestId`, `myOfferId` (yêu cầu/đề xuất mình đã gửi, `null` nếu chưa) |
 | `GET /item/mine` | Bài của tôi, kèm `pendingRequestCount`, `pendingOfferCount` |
-| `GET /item/:id` | Chi tiết kèm `photos`, `owner { _id, fullname, avatar }` |
+| `GET /item/:id` | Chi tiết kèm `photos`, `owner { _id, fullname, avatar }`; người xem không phải chủ bài có thêm `myRequestId`, `myOfferId` |
 | `PATCH /item/:id`, `DELETE /item/:id` | Chỉ chủ bài, chỉ khi AVAILABLE và không có yêu cầu/đề xuất PENDING (409 `INVALID_STATE`) |
 
 Ảnh: `POST /api/file/image/upload` (multipart, trường `file`, tối đa 5 MB) trả về đường dẫn tương đối `/uploads/abc.jpg`; app ghép với địa chỉ máy chủ khi hiển thị.
