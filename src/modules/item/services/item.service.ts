@@ -7,14 +7,14 @@ import { ApiError } from '@Common/exceptions/api-error';
 import { PageableDto } from '@Common/dto/pageable.dto';
 import { QueryOption } from '@Common/pipe/query-option.interface';
 import { Item } from '../entities/item.entity';
-import { ItemRepository, PendingCount } from '../repositories/item.repository';
+import { ItemRepository, MySent, PendingCount } from '../repositories/item.repository';
 import { CreateItemDto } from '../dto/create-item.dto';
 import { UpdateItemDto } from '../dto/update-item.dto';
 import { QueryItemDto } from '../dto/query-item.dto';
 import { ErrorCode, ItemStatus } from '../common/constant';
 import { ItemModel } from '../models/item.model';
 
-export type ItemView = Item & { distanceKm?: number } & Partial<PendingCount>;
+export type ItemView = Item & { distanceKm?: number } & Partial<PendingCount> & Partial<MySent>;
 
 // Nghiệp vụ bài đăng: tạo, xem, tìm kiếm, sửa, xóa
 @Injectable()
@@ -40,8 +40,11 @@ export class ItemService extends BaseService<Item> {
     return this.getDetail(id, ownerId);
   }
 
-  /** Trang chủ: bài AVAILABLE, tìm theo tên/địa điểm, lọc hình thức, sắp theo khoảng cách */
-  async listAvailable(query: QueryItemDto): Promise<PageableDto<ItemView>> {
+  /**
+   * Trang chủ: bài AVAILABLE, tìm theo tên/địa điểm, lọc hình thức, sắp theo khoảng cách.
+   * Có viewerId thì mỗi bài kèm myRequestId, myOfferId (yêu cầu/đề xuất mình đã gửi, null nếu chưa).
+   */
+  async listAvailable(query: QueryItemDto, viewerId?: string): Promise<PageableDto<ItemView>> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const offset = (page - 1) * limit;
@@ -63,11 +66,17 @@ export class ItemService extends BaseService<Item> {
       limit,
       offset,
     });
-    const items = await this.itemRepository.findFullByIds(rows.map((r) => r._id));
+    const ids = rows.map((r) => r._id);
+    const [items, mine] = await Promise.all([
+      this.itemRepository.findFullByIds(ids),
+      viewerId ? this.itemRepository.findMySent(ids, viewerId) : null,
+    ]);
     const dist = new Map(rows.map((r) => [r._id, r.distanceKm]));
     const result: ItemView[] = items.map((it) => {
       const d = dist.get(it._id);
-      return d !== undefined ? { ...it, distanceKm: Math.round(d * 10) / 10 } : it;
+      const view: ItemView = mine ? { ...it, ...mine.get(it._id) } : { ...it };
+      if (d !== undefined) view.distanceKm = Math.round(d * 10) / 10;
+      return view;
     });
     return PageableDto.create({ page, limit, offset }, count, result);
   }
@@ -91,13 +100,20 @@ export class ItemService extends BaseService<Item> {
     return PageableDto.create({ page, limit, offset }, count, result);
   }
 
-  /** Chi tiết một bài (kèm ảnh, tên chủ bài). Chủ bài xem thì có thêm số yêu cầu/đề xuất đang chờ. */
+  /**
+   * Chi tiết một bài (kèm ảnh, tên chủ bài). Chủ bài xem thì có thêm số yêu cầu/đề xuất đang chờ;
+   * người khác xem thì có thêm myRequestId, myOfferId.
+   */
   async getDetail(id: string, viewerId?: string): Promise<ItemView> {
     const [item] = await this.itemRepository.findFullByIds([id]);
     if (!item) throw ApiError.NotFound('Không tìm thấy bài đăng', ErrorCode.NOT_FOUND);
     if (viewerId && item.ownerId === viewerId) {
       const pending = await this.itemRepository.countPending([id]);
       return { ...item, ...pending.get(id) };
+    }
+    if (viewerId) {
+      const mine = await this.itemRepository.findMySent([id], viewerId);
+      return { ...item, ...mine.get(id) };
     }
     return item;
   }

@@ -13,6 +13,12 @@ export interface PendingCount {
   pendingOfferCount: number;
 }
 
+/** Yêu cầu/đề xuất mà người đang xem đã gửi cho bài (đang PENDING hoặc ACCEPTED), null nếu chưa gửi */
+export interface MySent {
+  myRequestId: string | null;
+  myOfferId: string | null;
+}
+
 // Truy vấn bảng item và item_photo
 @Injectable()
 export class ItemRepository extends BaseRepository<Item> {
@@ -133,6 +139,42 @@ export class ItemRepository extends BaseRepository<Item> {
         { type: QueryTypes.SELECT, replacements: { ids: itemIds }, transaction: t },
       );
       rows.forEach((r) => (result.get(r.id).pendingOfferCount = Number(r.c)));
+    }
+    return result;
+  }
+
+  /**
+   * Với mỗi bài, tìm yêu cầu nhận đồ (gift_request, TV2) và đề xuất trao đổi (offer, TV3)
+   * mà userId đã gửi và còn hiệu lực (PENDING hoặc ACCEPTED, đúng điều kiện trả ALREADY_REQUESTED).
+   * Dùng để trang chủ và chi tiết bài báo trước "đã gửi", không phải chờ đến bước gửi mới biết.
+   */
+  async findMySent(itemIds: string[], userId: string): Promise<Map<string, MySent>> {
+    const result = new Map<string, MySent>();
+    itemIds.forEach((id) => result.set(id, { myRequestId: null, myOfferId: null }));
+    if (!itemIds.length || !userId) return result;
+
+    const [exists] = await this.sequelize.query<{ g: boolean; o: boolean }>(
+      `SELECT to_regclass('public.gift_request') IS NOT NULL AS g,
+              to_regclass('public.offer') IS NOT NULL AS o`,
+      { type: QueryTypes.SELECT },
+    );
+    const replacements = { ids: itemIds, userId };
+
+    if (exists?.g) {
+      const rows = await this.sequelize.query<{ id: string; ref: string }>(
+        `SELECT "itemId" AS id, "_id" AS ref FROM gift_request
+         WHERE "itemId" IN (:ids) AND "requesterId" = :userId AND status IN ('PENDING', 'ACCEPTED')`,
+        { type: QueryTypes.SELECT, replacements },
+      );
+      rows.forEach((r) => (result.get(r.id).myRequestId = r.ref));
+    }
+    if (exists?.o) {
+      const rows = await this.sequelize.query<{ id: string; ref: string }>(
+        `SELECT "itemXId" AS id, "_id" AS ref FROM offer
+         WHERE "itemXId" IN (:ids) AND "offererId" = :userId AND status IN ('PENDING', 'ACCEPTED')`,
+        { type: QueryTypes.SELECT, replacements },
+      );
+      rows.forEach((r) => (result.get(r.id).myOfferId = r.ref));
     }
     return result;
   }

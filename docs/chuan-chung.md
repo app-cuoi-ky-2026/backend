@@ -22,7 +22,7 @@ Nhóm đã thống nhất React Native cho giao diện và NestJS cho máy chủ
 | Ngôn ngữ | TypeScript cho cả mobile và server | Một ngôn ngữ cho cả nhóm, bắt lỗi kiểu sớm | Bật chế độ strict |
 | Ứng dụng di động | React Native với Expo, React Navigation (tab và stack), TanStack Query (gọi API, lưu tạm, làm mới), axios, expo-secure-store (lưu token), expo-image-picker, expo-location | Chạy thử nhanh trên điện thoại thật bằng Expo Go; thư viện phổ biến, nhiều tài liệu | Bản nộp nên build ra file cài đặt (APK) để chạy không cần Expo Go |
 | Máy chủ | NestJS 11, Sequelize (sequelize-typescript), JWT (passport-jwt) có access token và refresh token, bcrypt, class-validator, @nestjs/swagger, @nestjs/schedule, @nestjs/config, @nestjs/throttler | Dùng lại bộ khung có sẵn (đăng nhập, người dùng, tải ảnh, thông báo đã chạy); chia module rõ ràng, mỗi người một module | Tài liệu API tự sinh tại /api/docs; kiểm tra máy chủ sống tại /api/health |
-| Cơ sở dữ liệu | PostgreSQL 15 và Redis 7 chạy bằng Docker (docker-compose.yml trong kho backend), không cài trực tiếp. Redis bộ khung dùng để giới hạn tần suất gọi API, máy chủ cần Redis mới chạy đúng | Có transaction và khóa dòng (SELECT … FOR UPDATE) để xử lý đồng thời | Mỗi người chạy CSDL traodoido trên Docker ở máy mình, dùng dữ liệu mẫu (seed) để có dữ liệu giống nhau (cách chạy ở mục 3.2). Đặt DB_SYNC=true để Sequelize tự tạo, sửa bảng; đổi cột thì báo nhóm |
+| Cơ sở dữ liệu | PostgreSQL 15 và Redis 7 chạy bằng Docker (docker-compose.yml trong kho backend), không cài trực tiếp. Redis bộ khung dùng để giới hạn tần suất gọi API, máy chủ cần Redis mới chạy đúng | Có transaction và khóa dòng (SELECT … FOR UPDATE) để xử lý đồng thời | Mỗi người chạy CSDL traodoido trên Docker ở máy mình, dùng dữ liệu mẫu (seed) để có dữ liệu giống nhau (cách chạy ở mục 3.2). Đặt DB_SYNC=true để Sequelize tự tạo bảng, thêm cột. Đổi kiểu cột hoặc đổi dữ liệu đã có thì viết migration (npm run migrate, xem huong-dan-chay mục 5.1) và báo nhóm |
 | Xử lý đồng thời | Transaction của Sequelize cộng khóa dòng (SELECT … FOR UPDATE) trên bảng item | Khi nhiều người cùng thao tác trên một món, chỉ một thao tác thắng | Chi tiết ở mục 8 |
 | Hẹn giờ 30 phút, 24 giờ | @Cron chạy mỗi phút trên máy chủ để xử lý giao dịch quá hạn (ScheduleModule đã bật sẵn trong app.module.ts) | Máy chủ chạy nền nên không phụ thuộc có ai mở app | Chi tiết ở mục 9 |
 | Thông báo | Dùng lại module notification có sẵn (bảng notification), Thành viên 2 sửa lại loại thông báo; app gọi lại API mỗi 15 giây khi đang mở và hiện số chưa đọc trên tab | Đơn giản, chắc chạy được | Thông báo đẩy khi app đóng là phần mở rộng, cần build riêng và nhiều cấu hình |
@@ -76,6 +76,7 @@ github.com/app-cuoi-ky-2026/backend    (NestJS 11 + Sequelize, TV4 đã dựng)
 cp simple.env .env                     # rồi sửa các dòng bên dưới
 docker compose up -d postgres redis    # chạy CSDL và Redis
 npm install
+npm run migrate                        # cập nhật CSDL theo các migration mới (chạy sau mỗi lần pull)
 npm run seed                            # 3 tài khoản thử + 6 bài đăng mẫu
 npm run start:dev                      # http://localhost:3000/api, tài liệu /api/docs
 
@@ -145,8 +146,8 @@ Lấy từ bản mock UI. Thành viên 1 tạo sẵn thư mục theme và các c
 |---|---|
 | Button | Thuộc tính variant: primary hoặc outlined; size: normal hoặc small; có trạng thái loading và disabled |
 | Chip, Segmented | Chip lọc và bộ chuyển tab Yêu cầu, Đề xuất |
-| Card, ItemCard | Thẻ trắng viền mảnh; ItemCard là một dòng món đồ (ảnh, tên, nhãn, khoảng cách) |
-| StatusTag | Nhận loại và nhãn, tự chọn màu theo bảng 4.1 |
+| Card, ItemCard | Thẻ trắng viền mảnh; ItemCard là một dòng món đồ (ảnh, tên, nhãn, khoảng cách). Trang chủ: bài của mình có viền màu chính và nhãn Bài của bạn; bài mình đã gửi yêu cầu/đề xuất có nhãn Đã gửi yêu cầu / Đã gửi đề xuất |
+| StatusTag | Nhận loại và nhãn, tự chọn màu theo bảng 4.1 (loại mine: nền primary, chữ onPrimary, chỉ dùng cho nhãn Bài của bạn). Trạng thái món đồ ở mọi màn đều dùng StatusTag với itemStatusTag (chữ Khả dụng), không viết chữ riêng |
 | ConfirmDialog | Hộp thoại xác nhận: tiêu đề, một dòng giải thích, nút chính, nút phụ (mẫu F1.8) |
 | ResultScreen | Màn thành công hoặc kết quả: biểu tượng, tiêu đề, mô tả, 2 nút (mẫu F1.4) |
 | PhotoPlaceholder | Khối xám có chữ Ảnh khi chưa có ảnh |
@@ -157,7 +158,6 @@ Lấy từ bản mock UI. Thành viên 1 tạo sẵn thư mục theme và các c
 | Nhóm | Giá trị enum và nhãn hiển thị |
 |---|---|
 | ItemType | GIVEAWAY: Tặng miễn phí; TRADE: Trao đổi |
-| ItemCondition | LIKE_NEW: Như mới; GOOD: Còn tốt; USED: Đã dùng nhiều |
 | ItemStatus | AVAILABLE: Khả dụng; LOCKED: Đã khóa; COMPLETED: Hoàn thành |
 | RequestStatus | PENDING: Đang chờ; ACCEPTED: Đã chấp nhận; REJECTED: Đã từ chối; WITHDRAWN: Đã rút |
 | OfferStatus | PENDING: Đang chờ; ACCEPTED: Đã chấp nhận; REJECTED: Đã từ chối; WITHDRAWN: Đã rút; INVALID: Không còn hiệu lực |
@@ -177,7 +177,7 @@ export class ItemModel extends Model implements Item {
   @Column({ allowNull: false }) title: string;
   @Column(DataType.TEXT) description?: string;
   @Column({ type: DataType.ENUM(...Object.values(ItemType)) }) type: ItemType;            // GIVEAWAY | TRADE
-  @Column({ type: DataType.ENUM(...Object.values(ItemCondition)) }) condition: ItemCondition; // LIKE_NEW | GOOD | USED
+  @Column({ type: DataType.STRING(100) }) condition: string;                                // tự nhập, ví dụ "Còn tốt, hơi trầy"
   @Column({ type: DataType.ENUM(...Object.values(ItemStatus)), defaultValue: ItemStatus.AVAILABLE }) status: ItemStatus;
   @Column(DataType.DOUBLE) lat: number;
   @Column(DataType.DOUBLE) lng: number;
@@ -192,10 +192,10 @@ export class ItemModel extends Model implements Item {
 | Bảng | Cột chính | Ghi chú |
 |---|---|---|
 | user | _id, fullname, email (duy nhất), phone (duy nhất), avatar. Mật khẩu băm nằm ở bảng auth_provider | Có sẵn trong bộ khung. Email là tên đăng nhập; số điện thoại hiển thị cho đối phương khi giao dịch được tạo. Thành viên 1 bỏ các cột thừa (CCCD, ngân hàng, tổ chức) |
-| item | _id, ownerId, title, description, type, condition, status, lat, lng, addressText, deletedAt | Xem 4.4 cho giá trị enum. Xóa mềm (paranoid: true): xóa bài chỉ ghi deletedAt, các truy vấn thường tự bỏ qua bài đã xóa |
+| item | _id, ownerId, title, description, type, condition, status, lat, lng, addressText, deletedAt | Xem 4.4 cho giá trị enum. condition (tình trạng) là chữ người đăng tự nhập, tối đa 100 ký tự, không phải enum. Xóa mềm (paranoid: true): xóa bài chỉ ghi deletedAt, các truy vấn thường tự bỏ qua bài đã xóa |
 | item_photo | _id, itemId (onDelete CASCADE), url, sortOrder | 0 đến 3 ảnh mỗi bài; url là đường dẫn tương đối /uploads/<tên file>; ảnh đầu tiên là ảnh đại diện |
 | gift_request | _id, itemId, requesterId, status | Duy nhất theo (itemId, requesterId), khai báo bằng unique index trong @Table. Gửi lại được nếu bản cũ là WITHDRAWN hoặc REJECTED: cập nhật lại bản cũ thành PENDING |
-| offer | _id, itemXId, itemYId, offererId, status | Duy nhất theo (itemXId, offererId). Quy tắc gửi lại giống gift_request. INVALID khi X hoặc Y đã bị khóa |
+| offer | _id, itemXId, itemYId, offererId, status | Duy nhất theo (itemXId, offererId). Gửi lại được nếu bản ghi cũ là WITHDRAWN, REJECTED hoặc INVALID (cập nhật lại itemYId và chuyển về PENDING). INVALID khi X hoặc Y đã bị khóa |
 | transaction | _id, type, sourceId, ownerId, counterpartId, status, arrivedAt, arrivedUserId, cancelStatus, cancelRequestedBy, cancelRequestedAt, ownerConfirmedAt, counterpartConfirmedAt, firstConfirmedAt, completedAt, cancelledAt | ownerId là người đăng (A), counterpartId là người nhận hoặc người đề xuất (B). sourceId là id yêu cầu hoặc đề xuất. Số điện thoại hai bên lấy từ bảng user khi trả về |
 | transaction_item | transactionId, itemId, role | 1 dòng (Tặng) hoặc 2 dòng (Trao đổi). role là OWNER_ITEM (món X) hoặc COUNTERPART_ITEM (món Y) |
 | notification | _id, userIds (mảng người nhận), userReadIds (mảng người đã đọc), type, title, content, metadata (JSONB: { refType, refId }) | Có sẵn trong bộ khung. Gửi cho một người thì userIds có một phần tử; đã đọc khi userReadIds chứa id người xem. Thành viên 2 thay enum NotificationType và MetadataNotificationDto cũ (cho thuê nhà) bằng loại ở 5.2 và { refType, refId }. refType: ITEM, REQUEST, OFFER, TXN. Bấm vào thông báo thì mở màn tương ứng (mục 6.3) |
@@ -289,6 +289,7 @@ Thông báo (F2.5) mở màn theo refType: ITEM → ItemDetail; REQUEST → Requ
 ### 6.4. Quy tắc nút ở ItemDetailScreen (Thành viên 1 viết)
 - Người xem là chủ bài: chuyển sang MyPostDetail.
 - Món đồ không còn AVAILABLE: ẩn nút hành động, hiện dòng Món đồ này không còn khả dụng.
+- Mình đã gửi yêu cầu/đề xuất cho món này (myRequestId hoặc myOfferId khác null): hiện dòng Bạn đã gửi ... và nút Xem yêu cầu đã gửi (RequestDetail) hoặc Xem đề xuất đã gửi (OfferDetail), không hiện nút gửi.
 - Bài Tặng miễn phí: nút Gửi yêu cầu nhận đồ, mở ConfirmRequest (Thành viên 2).
 - Bài Trao đổi: nút Đề xuất trao đổi, mở PickMyItem (Thành viên 3).
 
@@ -324,8 +325,8 @@ Mọi lỗi do HttpExceptionFilter có sẵn trả về dạng { success: false,
 | GET /user/me, PUT /user/me | Có sẵn. Xem, sửa thông tin người dùng hiện tại | TV1 |
 | POST /file/image/upload | Có sẵn. Tải một ảnh (multipart, trường file), data là đường dẫn ảnh | TV1 |
 | POST /item | Tạo bài; thân yêu cầu JSON gồm các trường và photoUrls (0 đến 3 đường dẫn đã tải lên) | TV1 |
-| GET /item | Danh sách món AVAILABLE. Tham số: q, type, lat, lng, radiusKm, page, limit. Có lat và lng thì trả thêm distanceKm và sắp tăng dần theo khoảng cách | TV1 |
-| GET /item/mine, GET /item/:id | Bài của tôi; chi tiết một bài (kèm ảnh và tên chủ bài) | TV1 |
+| GET /item | Danh sách món AVAILABLE. Tham số: q, type, lat, lng, radiusKm, page, limit. Có lat và lng thì trả thêm distanceKm và sắp tăng dần theo khoảng cách. Mỗi món kèm myRequestId, myOfferId: _id yêu cầu/đề xuất mà người đang đăng nhập đã gửi cho món đó (PENDING hoặc ACCEPTED), null nếu chưa gửi | TV1 |
+| GET /item/mine, GET /item/:id | Bài của tôi; chi tiết một bài (kèm ảnh và tên chủ bài). Chi tiết: chủ bài có thêm pendingRequestCount, pendingOfferCount; người khác có thêm myRequestId, myOfferId như GET /item | TV1 |
 | PATCH /item/:id, DELETE /item/:id | Sửa, xóa mềm (chỉ chủ bài, chỉ khi AVAILABLE và không có yêu cầu hoặc đề xuất PENDING) | TV1 |
 | POST /item/:id/request | Gửi yêu cầu nhận đồ | TV2 |
 | GET /item/:id/request | Danh sách yêu cầu của một bài (chủ bài), sắp theo thời gian gửi tăng dần | TV2 |
@@ -333,10 +334,10 @@ Mọi lỗi do HttpExceptionFilter có sẵn trả về dạng { success: false,
 | POST /request/:id/accept, /reject, /withdraw | Chấp nhận, từ chối (chủ bài); rút (người gửi) | TV2 |
 | GET /notification/me/page, GET /notification/unread-count | Danh sách thông báo (có sẵn); số chưa đọc (Thành viên 2 thêm) | TV2 |
 | POST /notification/read/:id, POST /notification/read/all | Có sẵn. Đánh dấu đã đọc | TV2 |
-| POST /item/:id/offer | Gửi đề xuất, thân yêu cầu: { itemYId } | TV3 |
-| GET /item/:id/offer | Danh sách đề xuất của một bài (chủ bài) | TV3 |
-| GET /offer/mine, GET /offer/:id | Đề xuất của tôi; chi tiết | TV3 |
-| POST /offer/:id/accept, /reject, /withdraw | Chấp nhận, từ chối (chủ bài); rút (người đề xuất) | TV3 |
+| POST /item/:id/offer | Gửi đề xuất, body yêu cầu: { itemYId } (cả X và Y bắt buộc là TRADE và AVAILABLE) | TV3 |
+| GET /item/:id/offer | Danh sách đề xuất của một bài (chủ post), sắp theo thời gian gửi tăng dần | TV3 |
+| GET /offer/mine, GET /offer/:id | Đề xuất của tôi; chi tiết (kèm itemX, itemY, offerer) | TV3 |
+| POST /offer/:id/accept, /reject, /withdraw | Chấp nhận (trả { offer, transaction }), từ chối (chủ post); rút (người đề xuất) | TV3 |
 | GET /transaction, GET /transaction/:id | Danh sách (lọc theo status); chi tiết kèm số điện thoại đối phương | TV4 |
 | POST /transaction/:id/arrived | Báo đã đến điểm hẹn | TV4 |
 | POST /transaction/:id/cancel-request, /cancel-respond | Yêu cầu hủy; phản hồi, thân yêu cầu: { accept: boolean } | TV4 |
@@ -355,8 +356,9 @@ export class ItemLockService {
   /** Khóa dòng các món (findAll với lock: t.LOCK.UPDATE, order theo _id để tránh khóa chéo) và kiểm tra
    *  tất cả còn AVAILABLE. Ném ApiError.Conflict(..., 'ITEM_NOT_AVAILABLE') nếu không. */
   lockAndRequireAvailable(t: Transaction, itemIds: string[]): Promise<Item[]>;
-  markLocked(t: Transaction, itemIds: string[]): Promise<void>;     // -> LOCKED
-  markUnlocked(t: Transaction, itemIds: string[]): Promise<void>;   // -> AVAILABLE
+  markLocked(t: Transaction, itemIds: string[]): Promise<void>;     // AVAILABLE -> LOCKED
+  markUnlocked(t: Transaction, itemIds: string[]): Promise<void>;   // LOCKED -> AVAILABLE (sai trạng thái trả INVALID_STATE)
+  markCompleted(t: Transaction, itemIds: string[]): Promise<void>;  // LOCKED -> COMPLETED (sai trạng thái trả INVALID_STATE)
 }
 
 // backend/src/modules/transaction/services/transaction.service.ts  (Thành viên 4)
@@ -380,13 +382,13 @@ Toàn bộ nằm trong một this.sequelize.transaction(async (t) => { ... }) (i
 - markLocked cho món đồ; đổi yêu cầu hoặc đề xuất thành ACCEPTED.
 - Các yêu cầu còn PENDING của cùng món đổi thành REJECTED (hoặc các đề xuất PENDING liên quan đến X hoặc Y đổi thành INVALID).
 - TransactionService.createInTransaction để tạo giao dịch.
-- NotificationService.send cho người được chọn và những người bị từ chối.
+- NotificationService.send cho người được chọn và những người bị từ chối (với đề xuất bị chuyển INVALID, dùng loại OFFER_REJECTED).
 
 Vì tất cả nằm trong một transaction, hoặc thành công hết, hoặc không có gì thay đổi.
 
 ### 8.3. Quy tắc gửi yêu cầu và đề xuất
-- Gửi yêu cầu hoặc đề xuất cũng chạy trong transaction: lockAndRequireAvailable cho món X, kiểm tra bản ghi cũ (nếu đang PENDING hoặc ACCEPTED thì trả ALREADY_REQUESTED), rồi mới ghi.
-- Không cho gửi cho món của chính mình (OWN_ITEM). Món Y trong đề xuất phải thuộc người đề xuất, đang AVAILABLE và khác X.
+- Gửi yêu cầu hoặc đề xuất cũng chạy trong transaction: lockAndRequireAvailable cho món X (và món Y với trao đổi), kiểm tra bản ghi cũ (nếu đang PENDING hoặc ACCEPTED thì trả ALREADY_REQUESTED), rồi mới ghi.
+- Không cho gửi cho món của chính mình (OWN_ITEM). Với đề xuất trao đổi: cả món X và món Y đều bắt buộc có hình thức TRADE (sai loại trả INVALID_STATE); món Y phải thuộc người đề xuất, đang AVAILABLE và khác X.
 - Khi nhiều người cùng thao tác trên một món, khóa dòng làm các thao tác xếp hàng; thao tác đầu tiên thành công, các thao tác sau thấy món đã LOCKED và nhận ITEM_NOT_AVAILABLE.
 - Một module không tự sửa bảng của module khác: muốn đổi trạng thái món đồ phải đi qua ItemLockService, muốn tạo giao dịch phải đi qua TransactionService.
 

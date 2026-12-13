@@ -6,13 +6,6 @@ export enum ItemType {
   TRADE = 'TRADE', // Trao đổi
 }
 
-// Tình trạng món đồ
-export enum ItemCondition {
-  LIKE_NEW = 'LIKE_NEW', // Như mới
-  GOOD = 'GOOD', // Còn tốt
-  USED = 'USED', // Đã dùng nhiều
-}
-
 // Trạng thái bài đăng
 export enum ItemStatus {
   AVAILABLE = 'AVAILABLE', // Khả dụng
@@ -21,6 +14,9 @@ export enum ItemStatus {
 }
 
 export const MAX_ITEM_PHOTOS = 3;
+
+// Tình trạng món đồ là chữ người đăng tự nhập (không còn là enum)
+export const MAX_CONDITION_LENGTH = 100;
 
 // Mã lỗi nghiệp vụ (tài liệu chuẩn chung mục 7.2)
 export const ErrorCode = {
