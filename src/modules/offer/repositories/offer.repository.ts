@@ -10,14 +10,14 @@ import { Offer } from '../entities/offer.entity';
 import { OfferModel } from '../models/offer.model';
 import { OfferStatus } from '../common/constant';
 
-// Truy vấn bảng offer (đề xuất trao đổi)
+// Truy vấn bảng offer
 @Injectable()
 export class OfferRepository extends BaseRepository<Offer> {
   constructor() {
     super(OfferModel);
   }
 
-  /** Cấu hình JOIN dùng chung để lấy kèm món X (và chủ bài), món Y (kèm ảnh) và người đề xuất */
+  /** Cấu hình JOIN dùng chung để lấy kèm món X (và chủ post), món Y (kèm ảnh) và người đề xuất */
   private buildDetailIncludes(): Includeable[] {
     return [
       {
@@ -45,7 +45,7 @@ export class OfferRepository extends BaseRepository<Offer> {
     ];
   }
 
-  /** Sắp xếp mảng ảnh của món X và món Y theo thứ tự sortOrder tăng dần */
+  /** Sắp xếp mảng ảnh của món X và món Y theo thứ tự tăng dần */
   private sortOfferPhotos(offer: Offer): Offer {
     offer.itemX?.photos?.sort((a, b) => a.sortOrder - b.sortOrder);
     offer.itemY?.photos?.sort((a, b) => a.sortOrder - b.sortOrder);
