@@ -7,6 +7,7 @@ import { ItemModel } from '@/modules/item/models/item.model';
 import { ItemPhotoModel } from '@/modules/item/models/item-photo.model';
 import { OfferModel } from '@/modules/offer/models/offer.model';
 import { Model, ModelCtor } from 'sequelize-typescript';
+import { GiftRequestModel } from '@/modules/gift-request/models/gift-request.model';
 
 // Mọi model phải đăng ký ở đây (thêm model của module mình vào cuối danh sách)
 export const SequelizeModel: ModelCtor<Model>[] = [
@@ -18,4 +19,6 @@ export const SequelizeModel: ModelCtor<Model>[] = [
   ItemModel,
   ItemPhotoModel,
   OfferModel,
+   GiftRequestModel,
 ];
+

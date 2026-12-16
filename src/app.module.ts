@@ -25,6 +25,7 @@ import { ItemModule } from './modules/item/item.module';
 import { ItemLockModule } from './modules/item-lock/item-lock.module';
 import { TransactionModule } from './modules/transaction/transaction.module';
 import { OfferModule } from './modules/offer/offer.module';
+import { GiftRequestModule } from './modules/gift-request/gift-request.module';
 
 @Module({
   imports: [
@@ -55,6 +56,7 @@ import { OfferModule } from './modules/offer/offer.module';
     ItemLockModule,
     TransactionModule,
     OfferModule,
+    GiftRequestModule,
   ],
   controllers: [AppController],
   providers: [

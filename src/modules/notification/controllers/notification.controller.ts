@@ -19,6 +19,11 @@ export class NotificationController {
   ) {
     return this.notificationService.getMyNotifications(user.id, query);
   }
+  @ApiOperation({ summary: 'Số thông báo chưa đọc của tôi' })
+  @Get('unread-count')
+  async getUnreadCount(@ReqUser() user) {
+    return this.notificationService.getUnreadCount(user.id);
+  }
   @ApiOperation({ summary: 'Lấy thông báo của tôi' })
   @Get('me/:notificationId')
   async getMeById(

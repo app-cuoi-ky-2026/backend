@@ -48,12 +48,9 @@ export class NotificationService extends BaseService<Notification> {
   ): Promise<Notification> {
     return this.notificationRepository.create(createDto);
   }
-  async getMyNotifications(
-    userId: string,
-    query: QueryOption,
-  ): Promise<PageableDto<Notification>> {
-    // add total unread notifications
-    const totalUnread = await this.notificationRepository.count({
+  /** Đếm thông báo chưa đọc của người dùng (hiện thành số trên tab Thông báo) */
+  async getUnreadCount(userId: string): Promise<{ count: number }> {
+    const count = await this.notificationRepository.count({
       where: {
         userIds: { [Op.contains]: [userId] },
         [Op.or]: [
@@ -66,6 +63,14 @@ export class NotificationService extends BaseService<Notification> {
         ],
       },
     });
+    return { count };
+  }
+  async getMyNotifications(
+    userId: string,
+    query: QueryOption,
+  ): Promise<PageableDto<Notification>> {
+    // add total unread notifications
+    const { count: totalUnread } = await this.getUnreadCount(userId);
     const pageable = (await this.getPage(
       {
         where: { userIds: { [Op.contains]: [userId] } },
