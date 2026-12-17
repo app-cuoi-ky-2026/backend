@@ -1,4 +1,4 @@
-# Trao đổi đồ cũ – Backend
+# Trao đồ cũ – Backend
 
 Máy chủ cho ứng dụng di động **tặng và trao đổi đồ cũ** với người ở gần.
 Bài tập lớn cuối kỳ môn Lập trình di động – nhóm 4 thành viên. App: [app-cuoi-ky-2026/app](https://github.com/app-cuoi-ky-2026/app).
