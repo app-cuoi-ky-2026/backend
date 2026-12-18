@@ -90,7 +90,7 @@ Mỗi người chỉ sửa trong thư mục module của mình. Cần đổi ph�
 | `item/` | Bài đăng: model `item`, `item_photo`, enum, mã lỗi `ErrorCode`, API `/item` | TV1 |
 | `item-lock/` | `ItemLockService`: khóa dòng (`SELECT ... FOR UPDATE`), kiểm tra & chuyển trạng thái `AVAILABLE` / `LOCKED` / `COMPLETED` | TV3 |
 | `notification/` | Bảng `notification`, danh sách thông báo, `NotificationService.send()` | TV2 |
-| `transaction/` | `TransactionService.createInTransaction()` – **bản khung, chưa lưu CSDL** | TV4 |
+| `transaction/` | `TransactionService` (tạo giao dịch, danh sách, chi tiết, báo đã đến, hủy, xác nhận hoàn thành, hết hạn tự động bằng `@Cron`); bảng `transaction`, `transaction_item`, `transaction_log`; kịch bản thử `scripts/test-txn.ts` | TV4 |
 | `offer/` | Đề xuất trao đổi: model `offer`, enum `OfferStatus`, 7 API trao đổi, kịch bản test đồng thời (`scripts/test-concurrency.ts`) | TV3 |
 | `gift-request/` | *Chưa có* – TV2 tạo theo mẫu `item/` | TV2 |
 | `redis/`, `repository/` | Kết nối Redis; đăng ký model Sequelize (`repository/common/sequelize-model.ts`) | có sẵn |
