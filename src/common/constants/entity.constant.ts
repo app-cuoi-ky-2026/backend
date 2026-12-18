@@ -13,5 +13,8 @@ export const EntityTable = {
     GIFT_REQUEST: 'gift_request',
   // Thành viên 3
   OFFER: 'offer',
-  // Thành viên 4: TRANSACTION: 'transaction', TRANSACTION_ITEM: 'transaction_item'
+  // Thành viên 4
+  TRANSACTION: 'transaction',
+  TRANSACTION_ITEM: 'transaction_item',
+  TRANSACTION_LOG: 'transaction_log',
 } as const;

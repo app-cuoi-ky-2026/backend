@@ -198,6 +198,7 @@ export class ItemModel extends Model implements Item {
 | offer | _id, itemXId, itemYId, offererId, status | Duy nhất theo (itemXId, offererId). Gửi lại được nếu bản ghi cũ là WITHDRAWN, REJECTED hoặc INVALID (cập nhật lại itemYId và chuyển về PENDING). INVALID khi X hoặc Y đã bị khóa |
 | transaction | _id, type, sourceId, ownerId, counterpartId, status, arrivedAt, arrivedUserId, cancelStatus, cancelRequestedBy, cancelRequestedAt, ownerConfirmedAt, counterpartConfirmedAt, firstConfirmedAt, completedAt, cancelledAt | ownerId là người đăng (A), counterpartId là người nhận hoặc người đề xuất (B). sourceId là id yêu cầu hoặc đề xuất. Số điện thoại hai bên lấy từ bảng user khi trả về |
 | transaction_item | transactionId, itemId, role | 1 dòng (Tặng) hoặc 2 dòng (Trao đổi). role là OWNER_ITEM (món X) hoặc COUNTERPART_ITEM (món Y) |
+| transaction_log | _id, transactionId, fromStatus, toStatus, actorId, action, createdAt | Lịch sử mỗi lần giao dịch đổi trạng thái (TV4 đề xuất, cần TV1 xác nhận). actorId rỗng nếu do hệ thống (cron). action: CREATED, ARRIVED, CANCEL_REQUESTED, CANCEL_REJECTED, CANCELLED, CONFIRMED, COMPLETED |
 | notification | _id, userIds (mảng người nhận), userReadIds (mảng người đã đọc), type, title, content, metadata (JSONB: { refType, refId }) | Có sẵn trong bộ khung. Gửi cho một người thì userIds có một phần tử; đã đọc khi userReadIds chứa id người xem. Thành viên 2 thay enum NotificationType và MetadataNotificationDto cũ (cho thuê nhà) bằng loại ở 5.2 và { refType, refId }. refType: ITEM, REQUEST, OFFER, TXN. Bấm vào thông báo thì mở màn tương ứng (mục 6.3) |
 
 ### 5.2. Loại thông báo (NotificationType)
@@ -341,6 +342,7 @@ Mọi lỗi do HttpExceptionFilter có sẵn trả về dạng { success: false,
 | GET /transaction, GET /transaction/:id | Danh sách (lọc theo status); chi tiết kèm số điện thoại đối phương | TV4 |
 | POST /transaction/:id/arrived | Báo đã đến điểm hẹn | TV4 |
 | POST /transaction/:id/cancel-request, /cancel-respond | Yêu cầu hủy; phản hồi, thân yêu cầu: { accept: boolean } | TV4 |
+| POST /transaction/:id/cancel-direct | Người đăng (A) hủy vì đối phương không đến: chỉ khi chính A đã báo đến (/arrived) và đã chờ đủ 30 phút (TV4 đề xuất, cần TV1 xác nhận). GET và các POST của giao dịch đều trả giao dịch kèm actions (cờ nút bấm cho người xem) và deadlineAt (hạn tự động kế tiếp) | TV4 |
 | POST /transaction/:id/confirm | Xác nhận đã bàn giao, hoàn thành | TV4 |
 
 ## 8. Dịch vụ dùng chung và xử lý đồng thời
