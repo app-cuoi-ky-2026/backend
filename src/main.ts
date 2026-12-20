@@ -22,13 +22,7 @@ async function bootstrap() {
   );
 
   // Enable CORS
-  const corsOriginEnv = configService.get<string>('CORS_ORIGIN') || 'http://localhost:3000';
-  const corsOrigins = corsOriginEnv.split(',').map((origin) => origin.trim()).filter(Boolean);
-  app.enableCors({
-    origin: corsOrigins,
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
-    credentials: true,
-  });
+  app.enableCors();
 
   // Ảnh tải lên được phục vụ tĩnh tại /uploads/<tên file> (ngoài tiền tố /api)
   app.useStaticAssets(UPLOAD_DIR, { prefix: UPLOAD_URL_PREFIX });

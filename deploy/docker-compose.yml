@@ -1,0 +1,97 @@
+# Chạy trên server: docker compose up -d   (đặt file này cạnh .env)
+# Backend dùng image đã build và push sẵn (APP_IMAGE trong .env); PostgreSQL và Redis chạy cùng stack.
+services:
+  # Chạy một lần để thư mục ảnh ghi được (container backend chạy bằng user node, uid 1000)
+  init-uploads:
+    image: busybox:1.36
+    command: chown -R 1000:1000 /uploads
+    volumes:
+      - ./data/uploads:/uploads
+    restart: "no"
+
+  app:
+    image: ${APP_IMAGE}
+    container_name: app-backend
+    env_file:
+      - .env
+    environment:
+      # Trong mạng Docker, backend gọi DB và Redis bằng tên service
+      DB_HOST: postgres
+      DB_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      # Ảnh người dùng tải lên (/app/uploads trong container) lưu ra ổ đĩa server
+      - ./data/uploads:/app/uploads
+    depends_on:
+      init-uploads:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: always
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: app-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    # Không mở cổng ra ngoài; chỉ backend trong mạng Docker truy cập được
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    networks:
+      - app-network
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  redis:
+    image: redis:7-alpine
+    container_name: app-redis
+    command:
+      - sh
+      - -c
+      - exec redis-server --appendonly yes ${REDIS_PASSWORD:+--requirepass "$$REDIS_PASSWORD"}
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-}
+    volumes:
+      - ./data/redis:/data
+    networks:
+      - app-network
+    restart: always
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  app-network:
+    driver: bridge

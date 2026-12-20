@@ -63,3 +63,6 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 /docker
 # Ảnh người dùng tải lên
 /uploads
+
+# Dữ liệu chạy trên server (DB, Redis, ảnh)
+deploy/data/
